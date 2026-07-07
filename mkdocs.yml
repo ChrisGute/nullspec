@@ -1,0 +1,8 @@
+site_name: NullSPEC
+site_description: >-
+  A coding specification and agent workflow standard.
+
+theme:
+  name: material
+
+strict: true

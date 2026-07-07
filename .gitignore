@@ -1,0 +1,7 @@
+# MkDocs build output
+/site/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
