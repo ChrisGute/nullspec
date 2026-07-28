@@ -1,0 +1,901 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NullSpec Coke Machine — A Literal Build Walkthrough</title>
+  <style>
+    :root {
+      --ink: #202124;
+      --muted: #62666d;
+      --line: #d9dce1;
+      --paper: #fff;
+      --soft: #f5f6f8;
+      --blue: #175cd3;
+      --blue-soft: #eaf2ff;
+      --green: #137a4b;
+      --green-soft: #eaf7f0;
+      --amber: #9a5b00;
+      --amber-soft: #fff5dc;
+      --red: #b42318;
+      --red-soft: #fff0ee;
+      --code: #18212f;
+      --code-ink: #e7edf7;
+      --max: 1180px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font: 16px/1.58 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    a { color: var(--blue); }
+    header {
+      border-bottom: 1px solid var(--line);
+      background: #fafafa;
+    }
+    .header-inner, .layout {
+      width: min(var(--max), calc(100% - 36px));
+      margin: auto;
+    }
+    .header-inner { padding: 44px 0 34px; }
+    .eyebrow {
+      color: var(--blue);
+      font-size: .78rem;
+      font-weight: 800;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+    }
+    h1 {
+      max-width: 850px;
+      margin: 8px 0 12px;
+      font-size: clamp(2.1rem, 5vw, 4rem);
+      line-height: 1.04;
+      letter-spacing: -.045em;
+    }
+    header p { max-width: 790px; margin: 0; font-size: 1.13rem; color: var(--muted); }
+    .layout {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 52px;
+      padding: 34px 0 100px;
+    }
+    nav { position: sticky; top: 18px; align-self: start; }
+    nav strong { display: block; margin-bottom: 8px; font-size: .8rem; text-transform: uppercase; letter-spacing: .07em; }
+    nav a {
+      display: block;
+      padding: 7px 10px;
+      border-left: 2px solid var(--line);
+      color: var(--muted);
+      font-size: .92rem;
+      text-decoration: none;
+    }
+    nav a:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-soft); }
+    main { min-width: 0; }
+    section { padding: 22px 0 42px; border-bottom: 1px solid var(--line); scroll-margin-top: 12px; }
+    section:last-child { border-bottom: 0; }
+    h2 { margin: 0 0 12px; font-size: clamp(1.6rem, 3vw, 2.3rem); line-height: 1.15; letter-spacing: -.025em; }
+    h3 { margin: 28px 0 8px; font-size: 1.17rem; }
+    p { margin: 8px 0 14px; }
+    .lead { font-size: 1.08rem; color: var(--muted); }
+    .plain-answer {
+      padding: 20px 22px;
+      border: 2px solid var(--ink);
+      background: #fff;
+      font-size: 1.08rem;
+    }
+    .callout {
+      margin: 18px 0;
+      padding: 15px 18px;
+      border-left: 4px solid var(--blue);
+      background: var(--blue-soft);
+    }
+    .callout.warn { border-color: var(--amber); background: var(--amber-soft); }
+    .callout.gap { border-color: var(--red); background: var(--red-soft); }
+    .callout.good { border-color: var(--green); background: var(--green-soft); }
+    .step-head {
+      display: grid;
+      grid-template-columns: 52px 1fr;
+      gap: 14px;
+      align-items: start;
+      margin-bottom: 14px;
+    }
+    .step-no {
+      display: grid;
+      width: 46px;
+      height: 46px;
+      place-items: center;
+      border-radius: 50%;
+      color: #fff;
+      background: var(--blue);
+      font-weight: 800;
+      font-size: 1.1rem;
+    }
+    .step-head h2 { margin-top: 4px; }
+    .artifact-key {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 16px 0;
+    }
+    .tag { padding: 4px 9px; border-radius: 3px; font-size: .78rem; font-weight: 800; }
+    .human { background: var(--blue-soft); color: var(--blue); }
+    .approved { background: var(--amber-soft); color: var(--amber); }
+    .generated { background: var(--green-soft); color: var(--green); }
+    .tooling { background: var(--soft); color: #52565d; }
+    .file-card { margin: 18px 0; border: 1px solid #aeb4bd; background: #fff; }
+    .file-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 13px;
+      border-bottom: 1px solid #aeb4bd;
+      background: var(--soft);
+      font: 600 .88rem ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+    pre {
+      overflow: auto;
+      margin: 0;
+      padding: 17px;
+      color: var(--code-ink);
+      background: var(--code);
+      font: .84rem/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
+      tab-size: 2;
+      white-space: pre;
+    }
+    code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+    p code, li code, td code {
+      padding: .1em .35em;
+      border: 1px solid #d8dbe0;
+      border-radius: 3px;
+      background: var(--soft);
+      font-size: .9em;
+    }
+    .prompt { border-color: #c79833; }
+    .prompt .file-head { background: var(--amber-soft); }
+    .result { border-color: #58a17c; }
+    .result .file-head { background: var(--green-soft); }
+    .decision {
+      display: grid;
+      grid-template-columns: 145px 1fr;
+      gap: 12px;
+      margin: 12px 0;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .decision b { color: var(--muted); font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; }
+    .tree pre { background: #f6f7f9; color: #252a31; border: 1px solid var(--line); }
+    table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: .92rem; }
+    th, td { padding: 10px 11px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { background: var(--soft); }
+    ol, ul { padding-left: 24px; }
+    li { margin: 5px 0; }
+    .checkpoint {
+      margin-top: 22px;
+      padding: 16px 18px;
+      border: 1px solid #74ab8e;
+      background: var(--green-soft);
+    }
+    .checkpoint b { display: block; margin-bottom: 4px; color: var(--green); }
+    .truth-table td:first-child { font-weight: 700; }
+    .strike { color: var(--red); text-decoration: line-through; }
+    footer { padding-top: 30px; color: var(--muted); font-size: .9rem; }
+    @media (max-width: 850px) {
+      .layout { display: block; }
+      nav { position: static; margin-bottom: 28px; columns: 2; }
+      nav strong { column-span: all; }
+      nav a { break-inside: avoid; }
+    }
+    @media (max-width: 560px) {
+      .header-inner, .layout { width: min(100% - 24px, var(--max)); }
+      .decision { grid-template-columns: 1fr; gap: 2px; }
+      nav { columns: 1; }
+      th, td { padding: 8px; }
+    }
+    @media print {
+      nav { display: none; }
+      .layout { display: block; width: 100%; }
+      section { break-inside: avoid; }
+      pre { white-space: pre-wrap; color: #000; background: #f4f4f4; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="eyebrow">Literal walkthrough — proposed workflow, not marketing</div>
+      <h1>Build a Coke machine with NullSpec</h1>
+      <p>Exactly what you decide, what you tell the agent, which files appear, what the files contain, and how version 1 becomes version 2.</p>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav aria-label="Page contents">
+      <strong>On this page</strong>
+      <a href="#answer">What are we building?</a>
+      <a href="#honesty">What exists today?</a>
+      <a href="#map">Files and ownership</a>
+      <a href="#step1">1. Describe the product</a>
+      <a href="#step2">2. Define capabilities</a>
+      <a href="#step3">3. Choose version 1</a>
+      <a href="#step4">4. Design the parts</a>
+      <a href="#step5">5. Open the work item</a>
+      <a href="#step6">6. Write a real spec</a>
+      <a href="#step7">7. Create checks first</a>
+      <a href="#step8">8. Generate the code</a>
+      <a href="#step9">9. Release 1.0.0</a>
+      <a href="#incident">10. Fix an incident</a>
+      <a href="#v2">11. Add card payments</a>
+      <a href="#daily">What you say each day</a>
+      <a href="#gaps">Decisions still missing</a>
+    </nav>
+
+    <main>
+      <section id="answer">
+        <h2>First: what are we actually building?</h2>
+        <div class="plain-answer">
+          We are building the <strong>controller software inside a vending machine</strong>. It receives money, lets a customer choose a product, decides whether a vend is allowed, tells a motor to dispense one can, returns change, and records what happened.
+        </div>
+        <p>NullSpec is not the Coke machine. NullSpec is the proposed development system used to define, generate, check, change, and release that controller software.</p>
+        <div class="decision"><b>You own</b><span>What the machine must do, what it must never do, acceptable failure behavior, and which capabilities ship in each version.</span></div>
+        <div class="decision"><b>The agent helps</b><span>Turn your decisions into structured spec files and deterministic checks. You review those files before implementation.</span></div>
+        <div class="decision"><b>The generator does</b><span>Create replaceable tests and source code from approved specs.</span></div>
+        <div class="decision"><b>Programs decide</b><span>Whether the generated controller passes the checks. An AI does not decide whether a release is safe.</span></div>
+      </section>
+
+      <section id="honesty">
+        <h2>What exists today, and what does not?</h2>
+        <div class="callout gap">
+          <strong>Important:</strong> the proposal describes NullSpec, but this repository does not yet contain a completed <code>nullspec</code> command-line tool that performs the workflow below. Commands such as <code>nullspec plan</code> are the interface we would need to build. They are shown to make the intended system concrete, not because they work today.
+        </div>
+        <p>The proposal does define module specs, obligations, verifier levels, a registry, generated tests, generated code, state, and release evidence. It does <em>not</em> fully define where the product vision, capability list, version roadmap, or architecture conversation live.</p>
+        <p>This walkthrough closes that presentation gap with a concrete proposed file contract. These additions should become part of the actual NullSpec specification before implementation.</p>
+      </section>
+
+      <section id="map">
+        <h2>The files in one picture</h2>
+        <div class="artifact-key">
+          <span class="tag human">YOU AUTHOR / APPROVE</span>
+          <span class="tag approved">AGENT DRAFTS, YOU APPROVE</span>
+          <span class="tag generated">GENERATED — DO NOT EDIT</span>
+          <span class="tag tooling">TOOL STATE</span>
+        </div>
+        <div class="tree"><pre>coke-machine/
+├── nullspec.yaml                         YOU APPROVE — project settings
+├── planning/
+│   ├── vision.md                         YOU AUTHOR — the product in plain English
+│   ├── capabilities.yaml                 YOU APPROVE — customer outcomes C1, C2...
+│   ├── releases.yaml                     YOU APPROVE — which capability ships when
+│   └── architecture.yaml                 YOU APPROVE — software parts and connections
+├── scps/
+│   ├── 00-proposed/                      work not approved yet
+│   ├── 01-approved/                      approved definition work
+│   └── 06-done/                          completed changes
+├── specs/                                DURABLE — the actual behavioral authority
+│   ├── interfaces/payment-port.spec.yaml
+│   ├── transaction/vend-transaction.spec.yaml
+│   ├── payment/coin-payment.spec.yaml
+│   └── dispenser/dispenser.spec.yaml
+├── verifiers/                            DURABLE — deterministic checking programs
+├── tests/                                GENERATED from assertions
+├── src/                                  GENERATED implementation
+├── state/                                DURABLE schemas and forward-only migrations
+├── releases/1.0.0.lock.yaml              exact released configuration
+└── .nullspec/
+    ├── registry.sqlite                   TOOL-MANAGED graph and obligation ledger
+    └── evidence/                         TOOL-MANAGED check results</pre></div>
+        <p><strong>A capability is not a source-code file.</strong> It is a product-level outcome stored in <code>planning/capabilities.yaml</code>. One capability usually requires several module specs. Every capability ID must be linked to one or more assertions inside those specs.</p>
+      </section>
+
+      <section id="step1">
+        <div class="step-head"><span class="step-no">1</span><div><h2>Describe the product</h2><p class="lead">You start with the outcome, not files or classes.</p></div></div>
+        <h3>What you tell the agent</h3>
+        <div class="file-card prompt">
+          <div class="file-head">Your prompt</div>
+          <pre>I am building controller software for a single vending machine.
+
+The first machine sells Coke for $1.50. It accepts nickels, dimes,
+and quarters. It must never dispense without confirmed payment and
+must never dispense more than one can for one purchase.
+
+Hardware is represented by adapters: coin reader, selection buttons,
+inventory sensor, dispenser motor, coin return, and display.
+
+Ask me questions about unclear product behavior. Do not design modules
+or write code yet. Draft planning/vision.md after I answer.</pre>
+        </div>
+        <h3>What the agent should ask you</h3>
+        <ul>
+          <li>Does it accept overpayment, and how much change can it return?</li>
+          <li>What happens if the dispenser jams after payment?</li>
+          <li>What happens if the inventory sensor and physical machine disagree?</li>
+          <li>Can a customer cancel? Until what point?</li>
+          <li>What should happen after power loss during a transaction?</li>
+        </ul>
+        <h3>The first file</h3>
+        <div class="file-card">
+          <div class="file-head"><span>planning/vision.md</span><span class="tag human">YOU APPROVE</span></div>
+          <pre># Coke Machine Controller
+
+## Outcome
+A customer can pay $1.50 in supported US coins, select Coke, and
+receive exactly one can or a full refund.
+
+## Physical boundary
+The controller talks to hardware only through declared adapters.
+It does not control refrigeration or cash collection.
+
+## Non-negotiable rules
+- Never dispense before payment is confirmed.
+- Never dispense more than one can for one completed transaction.
+- If a vend cannot be confirmed, refund the paid amount.
+- Every money movement and dispense attempt is recorded.
+
+## Version 1 operating limits
+- One customer transaction at a time.
+- One product: Coke.
+- Price: $1.50.
+- Accepted coins: $0.05, $0.10, $0.25.
+- Local operation; no network required.</pre>
+        </div>
+        <div class="checkpoint"><b>Stop and review</b>If this file is wrong, everything below can be perfectly generated and still build the wrong machine.</div>
+      </section>
+
+      <section id="step2">
+        <div class="step-head"><span class="step-no">2</span><div><h2>Define capabilities</h2><p class="lead">Break the product into outcomes a person can recognize—not code modules.</p></div></div>
+        <p>A capability answers: <strong>“What useful thing can the completed system do?”</strong> “CoinReader class” is not a capability. “Accept supported coins and maintain a correct balance” is.</p>
+        <h3>What you tell the agent</h3>
+        <div class="file-card prompt">
+          <div class="file-head">Your prompt</div>
+          <pre>Read planning/vision.md. Propose 3–7 customer-visible or operator-visible
+capabilities. Each capability needs:
+- a stable ID,
+- a plain-English outcome,
+- observable success,
+- exclusions,
+- hazards if it fails.
+
+Do not choose releases yet. Do not invent implementation modules.
+Show me the proposal and wait for approval before writing the file.</pre>
+        </div>
+        <h3>What gets written after you approve</h3>
+        <div class="file-card">
+          <div class="file-head"><span>planning/capabilities.yaml</span><span class="tag human">YOU APPROVE</span></div>
+          <pre>schema: nullspec.capabilities/v1
+product: coke-machine
+
+capabilities:
+  - id: C1
+    name: Accept coin payment
+    outcome: Maintain an exact balance from supported coins.
+    success: Displayed and internal balances equal inserted value.
+    excludes: Bills, cards, and foreign coins.
+    hazards:
+      - Customer money recorded incorrectly.
+
+  - id: C2
+    name: Select Coke
+    outcome: Let the customer select Coke when it is available.
+    success: One valid selection is attached to the active transaction.
+    excludes: Multiple products.
+    hazards:
+      - Selection accepted when sold out.
+
+  - id: C3
+    name: Dispense safely
+    outcome: Deliver exactly one can after confirmed payment.
+    success: Motor and drop sensor confirm exactly one can.
+    excludes: Restocking and refrigeration.
+    hazards:
+      - Free product.
+      - Two cans for one payment.
+
+  - id: C4
+    name: Return money
+    outcome: Return exact change or refund when a sale cannot complete.
+    success: Customer receives the amount owed.
+    hazards:
+      - Money retained without a completed sale.
+
+  - id: C5
+    name: Recover from faults
+    outcome: Enter a known safe state after jam, sensor, or power failure.
+    success: No uncertain transaction silently becomes a completed sale.
+    hazards:
+      - Product and money records disagree with physical reality.
+
+  - id: C6
+    name: Report machine health
+    outcome: Operators can see inventory, sales, and faults remotely.
+    excludes: Version 1.0.
+
+  - id: C7
+    name: Accept card payment
+    outcome: Complete a sale using an authorized card payment.
+    excludes: Version 1.x.</pre>
+        </div>
+        <div class="callout"><strong>Where does C3 go next?</strong> The ID <code>C3</code> will appear in assertions inside the transaction and dispenser specs. That is how the registry proves the high-level capability has concrete checks.</div>
+      </section>
+
+      <section id="step3">
+        <div class="step-head"><span class="step-no">3</span><div><h2>Choose what version 1 contains</h2><p class="lead">A release is a set of complete capabilities, not a percentage of every capability.</p></div></div>
+        <h3>Your prompt</h3>
+        <div class="file-card prompt"><div class="file-head">Your prompt</div><pre>Create a release roadmap from planning/capabilities.yaml.
+
+Version 1.0 must operate locally with coins and safely complete or
+refund a sale. Remote telemetry comes later. Card payment is a future
+major version. Do not weaken safety or testing in early versions.
+Show dependencies between capabilities.</pre></div>
+        <div class="file-card">
+          <div class="file-head"><span>planning/releases.yaml</span><span class="tag human">YOU APPROVE</span></div>
+          <pre>schema: nullspec.releases/v1
+releases:
+  - version: 1.0.0
+    status: building
+    capabilities: [C1, C2, C3, C4, C5]
+    exit:
+      - All linked obligations pass.
+      - Full regeneration from empty src/ succeeds.
+      - Hardware simulator completes 10,000 sale scenarios.
+
+  - version: 1.1.0
+    status: planned
+    capabilities: [C6]
+    depends_on: 1.0.0
+
+  - version: 2.0.0
+    status: planned
+    capabilities: [C7]
+    depends_on: 1.1.0
+    reason: Payment interface will change for asynchronous authorization.</pre>
+        </div>
+        <p>At this point you have planned a product, but you have not specified or generated code.</p>
+      </section>
+
+      <section id="step4">
+        <div class="step-head"><span class="step-no">4</span><div><h2>Design the software parts</h2><p class="lead">Now capabilities are mapped to modules and interfaces.</p></div></div>
+        <p>Capabilities describe outcomes. Modules divide responsibility. They are different views:</p>
+        <table>
+          <thead><tr><th>Capability</th><th>Modules involved</th></tr></thead>
+          <tbody>
+            <tr><td>C1 Accept coin payment</td><td>CoinPayment, PaymentPort, VendTransaction, DisplayPort</td></tr>
+            <tr><td>C3 Dispense safely</td><td>VendTransaction, DispenserPort, InventoryPort, AuditPort</td></tr>
+            <tr><td>C5 Recover from faults</td><td>VendTransaction, Supervisor, every hardware adapter</td></tr>
+          </tbody>
+        </table>
+        <h3>Your prompt</h3>
+        <div class="file-card prompt"><div class="file-head">Your prompt</div><pre>For release 1.0 only, propose the smallest modules that can own the
+capabilities in planning/releases.yaml.
+
+Rules:
+- Hardware is always behind an interface.
+- The transaction state machine owns the sale decision.
+- Money uses integer cents, never floating point.
+- Keep generated modules small enough to regenerate independently.
+- Show capability-to-module mapping and build order.
+- Do not write implementation code.
+
+Flag every product decision you still need from me.</pre></div>
+        <div class="file-card">
+          <div class="file-head"><span>planning/architecture.yaml</span><span class="tag human">YOU APPROVE</span></div>
+          <pre>schema: nullspec.architecture/v1
+domains:
+  transaction:
+    modules: [VendTransaction]
+    owns: [active transaction state, vend decision]
+  payment:
+    modules: [PaymentPort, CoinPayment, ChangeMaker]
+    owns: [accepted value, refunds, change]
+  inventory:
+    modules: [InventoryPort]
+    owns: [available product count]
+  dispenser:
+    modules: [DispenserPort]
+    owns: [one physical vend attempt]
+  operations:
+    modules: [Supervisor, AuditPort, DisplayPort]
+    owns: [safe state, records, customer messages]
+
+capability_map:
+  C1: [PaymentPort, CoinPayment, VendTransaction]
+  C2: [VendTransaction, InventoryPort, DisplayPort]
+  C3: [VendTransaction, DispenserPort, AuditPort]
+  C4: [VendTransaction, PaymentPort, ChangeMaker]
+  C5: [VendTransaction, Supervisor, AuditPort]
+
+build_order:
+  - core value types
+  - hardware interfaces
+  - coin and change adapters
+  - transaction state machine
+  - supervisor
+  - complete system</pre>
+        </div>
+        <div class="checkpoint"><b>Your decision</b>You approve the boundaries because changing an interface later can regenerate several dependent modules.</div>
+      </section>
+
+      <section id="step5">
+        <div class="step-head"><span class="step-no">5</span><div><h2>Open the actual work item</h2><p class="lead">An SCP records one controlled change from definition through release.</p></div></div>
+        <h3>Your prompt</h3>
+        <div class="file-card prompt"><div class="file-head">Your prompt</div><pre>Open the first Spec Change Proposal for release 1.0.
+Scope it to the PaymentPort interface and coin-payment behavior for C1.
+List the files expected to be created. Do not generate tests or code yet.</pre></div>
+        <div class="file-card">
+          <div class="file-head"><span>scps/01-approved/SCP-0001-coin-payment.md</span><span class="tag approved">AGENT DRAFTS</span></div>
+          <pre>---
+scp_id: SCP-0001
+type: MINOR
+target_release: 1.0.0
+capabilities: [C1]
+status: 01-approved
+owner: product-controller
+---
+
+# Add coin payment
+
+## Outcome
+Record supported coin deposits as exact integer cents.
+
+## Files to create
+- specs/interfaces/payment-port.spec.yaml
+- specs/payment/coin-payment.spec.yaml
+- tests/payment/coin-payment.generated.test.ts
+- src/payment/coin-payment.generated.ts
+
+## Decisions
+- Accepted: 5, 10, 25 cents.
+- Unsupported coins are returned and do not change balance.
+- Maximum stored transaction balance: 500 cents.
+
+## Definition of done
+- Every C1 assertion has a verifier.
+- Generated checks fail against the empty stub.
+- Generated implementation passes all C1 checks.
+- Registry records current spec and evidence versions.</pre>
+        </div>
+        <p>The SCP is the history of why the spec changed. The spec is the authority for behavior. The generated source is neither.</p>
+      </section>
+
+      <section id="step6">
+        <div class="step-head"><span class="step-no">6</span><div><h2>Write a real spec file</h2><p class="lead">This is where plain-English capability C1 becomes exact, checkable behavior.</p></div></div>
+        <h3>Your prompt</h3>
+        <div class="file-card prompt"><div class="file-head">Your prompt</div><pre>Using approved SCP-0001, draft specs/payment/coin-payment.spec.yaml.
+
+Every assertion must:
+- link to capability C1,
+- describe an observable result,
+- have a named deterministic verifier,
+- cover normal, boundary, forbidden, and hardware-failure behavior.
+
+Use integer cents. Do not generate tests or implementation yet.
+Show unresolved questions instead of guessing.</pre></div>
+        <div class="file-card">
+          <div class="file-head"><span>specs/payment/coin-payment.spec.yaml</span><span class="tag human">YOU APPROVE</span></div>
+          <pre>spec:
+  id: coke.payment.CoinPayment
+  version: 1.0.0
+  owner: product-controller
+  assurance_level: NS-2
+  description: Accept supported coins and maintain exact balance.
+
+implements: coke.interfaces.PaymentPort@1.0.0
+
+interface:
+  inputs:
+    - { name: coin_cents, type: integer }
+  outputs:
+    - { name: result, type: DepositResult }
+
+contracts:
+  pre:
+    - id: COIN.PRE.integer-cents
+      requires: coin_cents is an integer
+  invariants:
+    - id: COIN.INV.exact-balance
+      holds: balance_cents equals sum of accepted deposits minus refunds
+
+failure:
+  modes:
+    - id: COIN.FAIL.reader-timeout
+      detect: coin reader does not confirm within 500ms
+      respond: reject deposit, preserve prior balance, alert supervisor
+
+assertions:
+  - id: COIN.GWT.accept-quarter
+    capability: C1
+    type: GIVEN_WHEN_THEN
+    given: balance_cents is 100
+    when: confirmed coin_cents is 25
+    then: result is ACCEPTED and balance_cents is 125
+
+  - id: COIN.BND.reject-unsupported
+    capability: C1
+    type: BOUNDARY
+    cases:
+      - 1 cent -> RETURNED and balance unchanged
+      - 50 cents -> RETURNED and balance unchanged
+      - 0 cents -> RETURNED and balance unchanged
+
+  - id: COIN.NEVER-float-money
+    capability: C1
+    type: NEVER
+    condition: balance is stored or calculated using floating point
+
+  - id: COIN.GWT.reader-timeout
+    capability: C1
+    type: GIVEN_WHEN_THEN
+    given: prior balance is 100 cents
+    when: reader confirmation exceeds 500ms
+    then: deposit is rejected, balance remains 100, supervisor is notified
+
+obligations:
+  - id: COIN.OBL.accept-quarter
+    discharges: COIN.GWT.accept-quarter
+    rung: R3
+    verifier: generated-test-runner@1.0.0
+  - id: COIN.OBL.unsupported
+    discharges: COIN.BND.reject-unsupported
+    rung: R3
+    verifier: generated-test-runner@1.0.0
+  - id: COIN.OBL.no-floats
+    discharges: COIN.NEVER-float-money
+    rung: R4
+    verifier: integer-money-ast-check@1.0.0
+  - id: COIN.OBL.timeout
+    discharges: COIN.GWT.reader-timeout
+    rung: R2
+    verifier: hardware-fault-injector@1.0.0
+
+envelope:
+  concurrency: one active transaction
+  accepted_coin_cents: [5, 10, 25]
+  maximum_balance_cents: 500
+
+regeneration:
+  policy: delete and regenerate implementation
+  max_attempts: 5</pre>
+        </div>
+        <div class="callout gap"><strong>Proposal correction needed:</strong> the published schema example has no <code>capability</code> field on assertions, although the proposal requires capability traceability. This walkthrough adds it because otherwise C1 cannot be mechanically traced to evidence.</div>
+      </section>
+
+      <section id="step7">
+        <div class="step-head"><span class="step-no">7</span><div><h2>Create the checks before the code</h2><p class="lead">The agent creates a harness; ordinary programs will later run it.</p></div></div>
+        <h3>The intended tool action</h3>
+        <div class="file-card result"><div class="file-head">Future CLI — not implemented yet</div><pre>nullspec lint specs/payment/coin-payment.spec.yaml
+nullspec generate-harness coke.payment.CoinPayment
+nullspec verify-harness coke.payment.CoinPayment --against stub</pre></div>
+        <h3>If driving the agent directly today</h3>
+        <div class="file-card prompt"><div class="file-head">Your prompt</div><pre>Read only specs/payment/coin-payment.spec.yaml and the approved verifier
+library. Generate one check for every obligation.
+
+Requirements:
+- Put generated tests under tests/payment/.
+- Embed assertion and obligation IDs in every test.
+- Do not read or create implementation code.
+- Run the checks against a NotImplemented stub.
+- All behavior checks must fail. If one passes, repair the check.
+- Report the exact generated files and stub results.</pre></div>
+        <div class="tree"><pre>New files:
+tests/payment/coin-payment.generated.test.ts       GENERATED
+.nullspec/evidence/COIN.harness-stub.json          TOOL STATE
+
+Stub result:
+COIN.OBL.accept-quarter  FAIL as expected
+COIN.OBL.unsupported     FAIL as expected
+COIN.OBL.no-floats       FAIL as expected
+COIN.OBL.timeout         FAIL as expected
+
+Harness gate: PASS — 4 of 4 checks detect the missing behavior</pre></div>
+        <p>“All tests fail” is correct only at this one stub-validation stage. It proves the checks are not accidentally passing without an implementation.</p>
+      </section>
+
+      <section id="step8">
+        <div class="step-head"><span class="step-no">8</span><div><h2>Generate the implementation</h2><p class="lead">Only now does an implementer agent create source code.</p></div></div>
+        <h3>What the implementer receives</h3>
+        <ul>
+          <li>The single module spec.</li>
+          <li>The PaymentPort interface summary.</li>
+          <li>The generated checks and verifier commands.</li>
+          <li>No authority to change specs or weaken checks.</li>
+        </ul>
+        <div class="file-card prompt"><div class="file-head">Implementer-agent prompt</div><pre>Generate coke.payment.CoinPayment.
+
+Authority:
+- specs/payment/coin-payment.spec.yaml
+- specs/interfaces/payment-port.spec.yaml
+
+Write only:
+- src/payment/coin-payment.generated.ts
+
+Do not edit specs, tests, or verifiers. Run the affected verifier set.
+If a verifier fails, use its counterexample to regenerate. Stop after
+5 attempts and report an SCP if the spec or harness appears contradictory.</pre></div>
+        <div class="tree"><pre>Attempt 1
+  PASS accept-quarter
+  FAIL unsupported coin 50 changed balance to 150
+  PASS integer-money AST check
+  FAIL timeout did not notify SupervisorPort
+
+Attempt 2
+  PASS accept-quarter
+  PASS unsupported coins
+  PASS integer-money AST check
+  PASS timeout behavior
+
+Created:
+src/payment/coin-payment.generated.ts
+// @generated from coke.payment.CoinPayment@1.0.0
+// DO NOT EDIT — regenerate from the spec</pre></div>
+        <div class="callout warn"><strong>You do not tell the agent “fix line 42.”</strong> If the code fails a check, the implementer regenerates within the same definition. If the definition is wrong or missing behavior, you stop and change the spec through an SCP.</div>
+      </section>
+
+      <section id="step9">
+        <div class="step-head"><span class="step-no">9</span><div><h2>Repeat by module, then release 1.0.0</h2><p class="lead">The same small loop builds selection, transaction, change, dispenser, and recovery.</p></div></div>
+        <ol>
+          <li>Approve one module spec in build order.</li>
+          <li>Generate and stub-check its harness.</li>
+          <li>Generate that module until affected obligations pass.</li>
+          <li>Run interface checks with already-built dependencies.</li>
+          <li>Move the SCP to <code>06-done</code>.</li>
+        </ol>
+        <h3>Release command the tool must eventually provide</h3>
+        <div class="file-card result"><div class="file-head">Future CLI — intended behavior</div><pre>nullspec release plan 1.0.0
+# Lists stale modules, missing evidence, exact verifier set, and envelope.
+
+nullspec regenerate --release 1.0.0 --clean
+# Deletes generated src/tests, recreates them, runs all release checks.
+
+nullspec release create 1.0.0
+# Allowed only when the Definition-of-Done query returns no violations.</pre></div>
+        <div class="file-card">
+          <div class="file-head"><span>releases/1.0.0.lock.yaml</span><span class="tag tooling">TOOL CREATES</span></div>
+          <pre>release: coke-machine-controller@1.0.0
+capabilities: [C1, C2, C3, C4, C5]
+specs:
+  coke.payment.CoinPayment: 1.0.0
+  coke.transaction.VendTransaction: 1.0.0
+  coke.dispenser.Dispenser: 1.0.0
+toolchain: typescript-node20-lock-a81e
+envelope: local-single-transaction-v1
+evidence_bundle: .nullspec/evidence/releases/1.0.0.json
+definition_of_done: PASS
+generated_source_hash: sha256:example
+released_at: 2026-07-08T00:00:00Z</pre>
+        </div>
+        <p>Version 1.0.0 is not “whatever code is currently on the main branch.” It is the exact specs, toolchain, generated artifact, operating limits, and passing evidence named in this lock file.</p>
+      </section>
+
+      <section id="incident">
+        <div class="step-head"><span class="step-no">10</span><div><h2>A real incident after release</h2><p class="lead">The machine dispenses a can, but the drop sensor responds late. The controller refunds the customer too.</p></div></div>
+        <h3>What you tell the agent</h3>
+        <div class="file-card prompt"><div class="file-head">Incident prompt</div><pre>Production incident: the motor dispensed one can, the drop sensor
+confirmation arrived after the 800ms timeout, and the controller issued
+a full refund. Preserve the logs and released configuration.
+
+Create a PATCH SCP. First determine whether the existing spec already
+forbids a refund after physical dispense. Do not patch generated code.
+Propose the smallest spec, verifier, and regeneration change that makes
+this exact incident a permanent failing fixture.</pre></div>
+        <h3>Two possible findings</h3>
+        <table class="truth-table">
+          <tbody>
+            <tr><td>The rule already exists</td><td>The verifier missed a defined behavior. Fix/version the verifier, add the incident as a known-bad fixture, regenerate, and release <code>1.0.1</code>.</td></tr>
+            <tr><td>The rule does not exist</td><td>The product definition was incomplete. You must decide late-confirmation behavior, add an assertion and obligation, regenerate affected modules, and normally make a MINOR spec change under the proposal’s version rules.</td></tr>
+          </tbody>
+        </table>
+        <div class="callout gap"><strong>Another issue to resolve:</strong> the proposal calls escaped-defect work a “PATCH SCP,” but also says adding an assertion is MINOR. The tool needs an unambiguous rule. A sensible distinction is PATCH when evidence is repaired for behavior already required; MINOR when new behavior is added.</div>
+        <div class="tree"><pre>Files changed for the first finding:
+scps/06-done/SCP-0018-late-drop-sensor.md
+verifiers/fixtures/dispenser/late-confirmation.json
+verifiers/dispenser-confirmation-check.ts
+src/transaction/vend-transaction.generated.ts       REGENERATED
+.nullspec/evidence/releases/1.0.1.json
+releases/1.0.1.lock.yaml
+
+Files NOT hand-edited:
+src/transaction/vend-transaction.generated.ts</pre></div>
+      </section>
+
+      <section id="v2">
+        <div class="step-head"><span class="step-no">11</span><div><h2>Add card payments for version 2</h2><p class="lead">This begins with a change proposal and blast-radius plan, not an edit to the coin code.</p></div></div>
+        <h3>Your prompt</h3>
+        <div class="file-card prompt"><div class="file-head">Version 2 planning prompt</div><pre>Plan capability C7, card payment, for release 2.0.0.
+
+Card authorization is asynchronous. A vend may occur only after an
+authorization is confirmed. If authorization status is unknown, do not
+vend. Define reversal behavior when an authorized vend fails.
+
+Create an ARCH SCP because PaymentPort 1.x is synchronous. Compute the
+blast radius before changing files. Reuse coin payment through an
+adapter where possible. Show interface migration steps and rollback.</pre></div>
+        <div class="file-card">
+          <div class="file-head"><span>scps/01-approved/SCP-ARCH-0002-payment-v2.md</span><span class="tag approved">AGENT DRAFTS</span></div>
+          <pre>---
+scp_id: SCP-ARCH-0002
+type: ARCH
+target_release: 2.0.0
+capabilities: [C7]
+---
+
+## Interface change
+PaymentPort 1.x returns a balance immediately.
+PaymentPort 2.x returns a payment state:
+PENDING | AUTHORIZED | DECLINED | REVERSAL_PENDING | REVERSED.
+
+## Blast radius
+- coke.transaction.VendTransaction
+- coke.payment.CoinPaymentAdapter
+- coke.payment.CardPayment
+- coke.operations.Audit
+- payment integration tests
+
+## Migration
+1. Add PaymentPort 2.x beside 1.x.
+2. Add a coin adapter that produces AUTHORIZED immediately.
+3. Add CardPayment with idempotent authorization and reversal.
+4. Regenerate VendTransaction against PaymentPort 2.x.
+5. Run v1 coin scenarios unchanged through the adapter.
+6. Run card delay, decline, duplicate callback, and reversal faults.
+7. Canary on test machines; retain the 1.x release for rollback.
+8. Remove PaymentPort 1.x only after rollback window closes.</pre>
+        </div>
+        <h3>Files added or changed</h3>
+        <div class="tree"><pre>planning/capabilities.yaml                            C7 moves to active
+planning/releases.yaml                               2.0.0 moves to building
+scps/01-approved/SCP-ARCH-0002-payment-v2.md
+specs/interfaces/payment-port-v2.spec.yaml            NEW DURABLE SPEC
+specs/payment/card-payment.spec.yaml                  NEW DURABLE SPEC
+specs/payment/coin-payment-adapter.spec.yaml          NEW DURABLE SPEC
+specs/transaction/vend-transaction.spec.yaml         MAJOR SPEC CHANGE
+state/migrations/002-payment-attempts.sql             FORWARD-ONLY STATE
+tests/...                                             REGENERATED
+src/...                                               REGENERATED
+releases/2.0.0.lock.yaml                              CREATED WHEN GREEN</pre></div>
+        <p>The coin capability is not rebuilt from human memory. Its old assertions run unchanged against the new adapter. That is how the release proves card support did not quietly break coin purchases.</p>
+      </section>
+
+      <section id="daily">
+        <h2>What you actually say to your agent each day</h2>
+        <table>
+          <thead><tr><th>Situation</th><th>Useful instruction</th></tr></thead>
+          <tbody>
+            <tr><td>New idea</td><td>“Capture this as a proposed capability. Ask outcome and boundary questions. Do not design or code yet.”</td></tr>
+            <tr><td>Choose a release</td><td>“Show which complete capabilities fit 1.1. Do not defer safety, failure handling, or evidence.”</td></tr>
+            <tr><td>Start work</td><td>“Create an SCP with the exact specs affected and compute blast radius before editing.”</td></tr>
+            <tr><td>Write behavior</td><td>“Draft the spec and obligations. Show every assumption or unresolved product question.”</td></tr>
+            <tr><td>Create checks</td><td>“Generate the harness from approved assertions. Prove it fails against the stub.”</td></tr>
+            <tr><td>Create code</td><td>“Generate only the named module. Do not change specs or checks. Return counterexamples on failure.”</td></tr>
+            <tr><td>Failure repeats</td><td>“Stop regeneration. Determine whether the spec is contradictory, incomplete, or too large.”</td></tr>
+            <tr><td>Production bug</td><td>“Preserve evidence. Open an incident SCP. Convert the escaped defect into a permanent deterministic fixture.”</td></tr>
+            <tr><td>Release</td><td>“Show the Definition-of-Done violations. If empty, clean-regenerate and create an identified release bundle.”</td></tr>
+          </tbody>
+        </table>
+        <div class="callout good"><strong>The repeating human loop is simple:</strong> say what outcome you want → answer edge-case questions → approve the files that define behavior → let automation generate and test code → change the definition when reality teaches you something new.</div>
+      </section>
+
+      <section id="gaps">
+        <h2>What NullSpec still needs before it is buildable</h2>
+        <p>This walkthrough exposes concrete design work that the proposal still needs:</p>
+        <ol>
+          <li>Freeze schemas for <code>capabilities.yaml</code>, <code>releases.yaml</code>, and <code>architecture.yaml</code>.</li>
+          <li>Add a capability-trace field to the module-spec schema.</li>
+          <li>Define the exact CLI commands and what each command may modify.</li>
+          <li>Define the first usable verifier library and its file formats.</li>
+          <li>Resolve PATCH versus MINOR for escaped defects that add assertions.</li>
+          <li>Define how approval is recorded locally for a one-person project.</li>
+          <li>Build the registry importer and the empty-result Definition-of-Done query.</li>
+          <li>Prove the workflow with a real executable Coke-machine pilot.</li>
+        </ol>
+        <p>Until these exist, NullSpec is a design proposal. This page shows the intended developer experience and the missing implementation contract; it does not pretend the system is already operational.</p>
+      </section>
+
+      <footer>
+        <p>Comparison sources: <a href="nullspec-practical-guide.html">Claude practical guide</a> · <a href="nullspec-proposal-claude-v2026-07-08.md">foundational proposal</a></p>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

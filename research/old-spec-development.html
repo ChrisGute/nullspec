@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Old Spec Development — Draft Reference</title>
+  <style>
+    :root { --paper:#f6f1e7; --ink:#1e292c; --muted:#586566; --line:#d8cebc; --navy:#193e4d; --blue:#e3eef0; --gold:#c89942; --rust:#a34d2c; --green:#2e705e; --white:#fffdf8; }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.62 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    .shell { display:grid; grid-template-columns:264px minmax(0,1fr); min-height:100vh; }
+    nav { position:sticky; top:0; height:100vh; overflow:auto; padding:30px 23px; color:#eef3ef; background:#203f4d; border-right:6px solid var(--gold); }
+    .mark { margin:0 0 23px; color:#f2d081; font:800 .69rem ui-monospace,Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; }
+    nav h2 { margin:0 0 8px; color:#fff; font:700 1.18rem/1.15 Georgia,serif; }
+    nav p { margin:0 0 22px; color:#bbcbce; font-size:.8rem; }
+    nav ol { margin:0; padding:0; list-style:none; counter-reset:toc; }
+    nav li { border-top:1px solid #ffffff28; counter-increment:toc; }
+    nav a { display:block; padding:8px 0; color:#edf3f1; text-decoration:none; font-size:.79rem; }
+    nav a::before { content:counter(toc,decimal-leading-zero); display:inline-block; width:29px; color:#f2c766; font:700 .67rem ui-monospace,Consolas,monospace; }
+    nav a:hover { color:#f2c766; }
+    nav footer { margin-top:25px; color:#b1c2c4; font-size:.7rem; }
+    main { min-width:0; }
+    .page { width:min(950px,100%); margin:auto; padding:0 62px 78px; }
+    header { padding:80px 0 54px; border-bottom:1px solid var(--line); }
+    .eyebrow,.chapter { margin:0 0 13px; color:var(--rust); font:800 .72rem ui-monospace,Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; }
+    h1,h2,h3 { color:#18303a; font-family:Georgia,"Times New Roman",serif; }
+    h1 { margin:0; max-width:710px; font-size:clamp(2.75rem,6vw,5rem); line-height:.96; letter-spacing:-.05em; }
+    h2 { margin:0 0 16px; font-size:clamp(1.8rem,3vw,2.45rem); line-height:1.08; letter-spacing:-.03em; }
+    h3 { margin:0 0 6px; font-size:1.06rem; }
+    p { max-width:760px; margin:0 0 17px; }
+    .deck { margin:25px 0 0; max-width:720px; color:#3e5053; font:1.14rem/1.62 Georgia,"Times New Roman",serif; }
+    section { padding:52px 0; border-bottom:1px solid var(--line); scroll-margin-top:25px; }
+    .notice { margin:26px 0 0; padding:18px 20px; background:#faece5; border:1px solid #e8c5b4; border-left:5px solid var(--rust); color:#5b3022; }
+    .notice strong { color:#843d23; }
+    .call { margin:22px 0; padding:17px 19px; background:#fffaf0; border:1px solid #ddceb4; border-left:5px solid var(--gold); }
+    .call strong { color:#6c381f; }
+    .flow { margin:25px 0; padding:17px 19px; overflow:auto; background:var(--blue); border-left:4px solid var(--navy); color:#264350; font:.86rem/1.7 ui-monospace,Consolas,monospace; white-space:pre-wrap; }
+    .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:25px 0; }
+    .grid > div { padding:17px 16px; background:#ffffff61; border-top:3px solid var(--navy); }
+    .grid > div:nth-child(2) { border-color:var(--gold); }
+    .grid > div:nth-child(3) { border-color:var(--green); }
+    .grid p { margin:0; color:#536063; font-size:.88rem; line-height:1.5; }
+    .two { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin:24px 0; }
+    .two > div { padding:18px; background:#ffffff61; border:1px solid var(--line); }
+    .two p { margin:0; color:#536063; font-size:.89rem; }
+    table { width:100%; margin:23px 0; border-collapse:collapse; background:var(--white); font-size:.9rem; }
+    th,td { padding:11px 12px; border:1px solid var(--line); text-align:left; vertical-align:top; }
+    th { background:#e5efee; color:#24434d; font-size:.75rem; letter-spacing:.05em; text-transform:uppercase; }
+    code { padding:.1em .3em; background:#e9e4d9; color:#363d3d; font:.86em ui-monospace,Consolas,monospace; }
+    ul { padding-left:20px; }
+    li { margin:6px 0; }
+    .agent { margin:25px 0 0; overflow:hidden; background:#162f3a; border:1px solid #315360; box-shadow:0 12px 28px #2d251818; }
+    .agent header { display:flex; justify-content:space-between; gap:14px; padding:11px 14px; border:0; border-bottom:1px solid #315360; color:#dce9e6; font:.73rem ui-monospace,Consolas,monospace; }
+    button { padding:6px 10px; border:0; border-radius:2px; background:#e4c674; color:#193746; cursor:pointer; font:700 .7rem system-ui; }
+    pre { margin:0; padding:20px; overflow:auto; color:#edf5f2; white-space:pre-wrap; font:.78rem/1.58 ui-monospace,Consolas,monospace; }
+    .page > footer { padding:32px 0 0; color:#6b7472; font-size:.78rem; }
+    .page > footer p { margin:0; }
+    @media (max-width:850px) { .shell{display:block} nav{position:relative;height:auto;padding:22px 25px;border-right:0;border-bottom:5px solid var(--gold)} nav p,nav footer{display:none} nav h2{display:inline;margin-right:12px}.mark{margin-bottom:14px}nav ol{display:flex;flex-wrap:wrap;gap:0 13px;margin-top:14px}nav li{border:0}nav a{padding:3px 0;font-size:.72rem}nav a::before{width:22px}.page{padding:0 30px 62px}header{padding:56px 0 44px} }
+    @media (max-width:610px) { .page{padding:0 18px 48px}section{padding:43px 0}.grid,.two{grid-template-columns:1fr}h1{font-size:2.65rem}th,td{padding:9px;font-size:.82rem}pre{padding:15px;font-size:.72rem} }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <nav aria-label="Contents">
+      <p class="mark">Historical design reference</p>
+      <h2>Old Spec<br>Development</h2>
+      <p>A compact record of a prior proposal for spec-driven software delivery.</p>
+      <ol>
+        <li><a href="#status">Status and finding</a></li>
+        <li><a href="#model">Core model</a></li>
+        <li><a href="#artifacts">Artifacts and assertions</a></li>
+        <li><a href="#architecture">Architecture and change</a></li>
+        <li><a href="#pipeline">How work flows</a></li>
+        <li><a href="#security">Security and observability</a></li>
+        <li><a href="#management">Delivery management</a></li>
+        <li><a href="#agent-context">Agent context</a></li>
+      </ol>
+      <footer>Reference only. It documents an old design; it does not prescribe the current system.</footer>
+    </nav>
+
+    <main>
+      <div class="page">
+        <header>
+          <p class="eyebrow">Reviewed source: <code>old_draft/develop/</code> (all 7 files)</p>
+          <h1>Specification-centered delivery, as previously proposed.</h1>
+          <p class="deck">This draft imagines a development system in which explicit, versioned behavioral specifications drive tests, implementation, security checks, and change impact analysis. Its strongest idea is traceability from intent to evidence; its strongest assumption is that code can be regenerated from the specification.</p>
+          <div class="notice"><strong>Non-authoritative draft.</strong> This page is a faithful, condensed reference to an old model—not the source of truth for NullSPEC. Every mechanism, requirement, tool choice, threshold, and premise below is open to challenge, replacement, or removal. Do not infer a current policy or implementation commitment from it.</div>
+        </header>
+
+        <section id="status">
+          <p class="chapter">01 / Status and finding</p>
+          <h2>What the old draft was trying to build.</h2>
+          <p>It proposes <strong>Spec-Driven Development (SDD)</strong>: behavioral contracts are primary; tests are derived from assertion IDs in those contracts; code is a replaceable implementation artifact. The model extends that idea across architecture, planning, security, logging, CI, and releases.</p>
+          <div class="two">
+            <div><h3>Durable insight</h3><p>Make intended and forbidden behavior explicit, testable, traceable, and change-controlled before relying on implementation details.</p></div>
+            <div><h3>Major hypothesis</h3><p>A sufficiently complete spec and generator can recreate tested code. The draft treats this as a design goal, not evidence that it is currently achievable.</p></div>
+          </div>
+          <div class="call"><strong>Interpretation rule:</strong> preserve the distinction between the draft’s desired properties (traceability, independent verification, controlled change) and its proposed mechanisms (YAML format, deletion/regeneration, SQLite registry, SCP folders, named tools, timing thresholds).</div>
+        </section>
+
+        <section id="model">
+          <p class="chapter">02 / Core model</p>
+          <h2>Spec → tests → implementation.</h2>
+          <p>The intended order is non-negotiable in the draft: write a machine-readable spec, validate it, derive tests without reading implementation, prove those tests are meaningful against a stub, then generate or implement until they pass. A defect should first be represented as a missing or incorrect spec assertion, test, or generation rule—not an unexplained code patch.</p>
+          <div class="flow">Product intent → capabilities → version scope → domain &amp; interface map
+             → versioned specs → generated tests → stub fails every test
+             → generated / constrained implementation → security &amp; compliance evidence</div>
+          <div class="grid">
+            <div><h3>Authority</h3><p>The spec is meant to describe observable behavior, interfaces, security constraints, dependencies, and performance expectations.</p></div>
+            <div><h3>Evidence</h3><p>Every assertion maps to one or more tests. Test reports should retain assertion IDs, owners, and affected dependencies.</p></div>
+            <div><h3>Drift control</h3><p>A spec or dependency version change marks affected implementations stale; the draft proposes regeneration rather than manual repair.</p></div>
+          </div>
+          <p>The draft uses a Terraform analogy: human-authored configuration/specification is authoritative; generated output is managed state. The practical test of the model is whether deleting generated source and rebuilding can restore a compliant artifact. This is an aspirational acceptance criterion, not an established property of this repository.</p>
+        </section>
+
+        <section id="artifacts">
+          <p class="chapter">03 / Artifacts and assertions</p>
+          <h2>A versioned spec graph carries the behavioral record.</h2>
+          <p>Each proposed <code>.spec.yaml</code> has a stable ID, semantic version, namespace, owner, description, typed inputs/outputs, dependency constraints, assertions, security classification/constraints, performance targets, and regeneration metadata. Shared types and seam contracts are interface specs; a module’s internal behavior is an implementation spec.</p>
+          <table>
+            <thead><tr><th>Assertion type</th><th>Meaning</th><th>Expected verification</th></tr></thead>
+            <tbody>
+              <tr><td><code>GIVEN_WHEN_THEN</code></td><td>Normal behavior, errors, or transitions</td><td>One or more exact behavioral tests</td></tr>
+              <tr><td><code>INVARIANT</code></td><td>Property true across relevant inputs/states</td><td>Property-based or equivalent broad-input test</td></tr>
+              <tr><td><code>NEVER</code></td><td>Forbidden outcome, especially security violation</td><td>Adversarial attempt to trigger the forbidden condition</td></tr>
+              <tr><td><code>BOUNDARY</code></td><td>Edge, empty, maximum, malformed, or coercion cases</td><td>Parameterized boundary coverage</td></tr>
+              <tr><td><code>ADVERSARIAL</code></td><td>Named attack or misuse vector</td><td>Safe rejection/containment test per case</td></tr>
+              <tr><td><code>PERFORMANCE</code></td><td>Latency or throughput claim</td><td>Separate benchmark suite</td></tr>
+              <tr><td><code>EVAL</code></td><td>Non-deterministic AI-output quality</td><td>Repeated, threshold-based evaluation; nightly only in the draft</td></tr>
+            </tbody>
+          </table>
+          <p>Assertion IDs use a stable semantic form such as <code>AUTH.NEVER.secret-in-log</code>; the old draft rejects sequential IDs because inserting behavior should not renumber a history. Semver is proposed as a computed result: breaking interface/removal/dependency change → MAJOR; new behavior/assertion or optional capability → MINOR; clarification without behavioral change → PATCH.</p>
+          <div class="call"><strong>Traceability target:</strong> no untested assertion, no test without an assertion, no generated-file change without a corresponding spec change, and no stale implementation relative to its spec/dependencies.</div>
+        </section>
+
+        <section id="architecture">
+          <p class="chapter">04 / Architecture and change</p>
+          <h2>Plan at five layers; build through contracts.</h2>
+          <p>The draft separates planning outputs to avoid jumping from an idea directly to classes: (1) one-sentence product vision, (2) 3–7 capability domains, (3) a roadmap assigning whole capabilities to versions, (4) an architect conversation producing a domain map, interfaces, security assignments, and build order, then (5) assertion-complete specs.</p>
+          <div class="flow">product.core.*       shared types, errors, contracts — most conservative
+product.[domain].*   behavioral ownership and regeneration scopes
+product.security.*   inherited cross-cutting constraints
+product.logging.*    structured logging and audit contracts
+external.*           registered external protocol dependencies</div>
+          <div class="two">
+            <div><h3>Interfaces first</h3><p>Cross-domain contracts use typed inputs/outputs and injectable dependencies. Consumers depend on interfaces, not concrete services. A breaking interface change requires blast-radius analysis and cross-owner review.</p></div>
+            <div><h3>Controlled scope</h3><p>Each release should provide standalone value. Cut entire capabilities between versions rather than releasing a deliberately partial capability. A new persona triggers a new scoping conversation in the draft.</p></div>
+          </div>
+          <p>Dependencies form a queryable graph. Before a major change, identify transitive dependents, ownership, compatibility/migration needs, circularity risk, and regeneration order. The proposed build order is core types → seam interfaces → security constraints → logging contract → domain modules in dependency order → integrations → UI/API. External protocols receive proxy records so upstream changes also appear in the graph.</p>
+        </section>
+
+        <section id="pipeline">
+          <p class="chapter">05 / How work flows</p>
+          <h2>Verification starts before implementation.</h2>
+          <table>
+            <thead><tr><th>Stage</th><th>Draft gate / outcome</th></tr></thead>
+            <tbody>
+              <tr><td>Spec</td><td>Author assertions and dependency/security metadata; lint successfully.</td></tr>
+              <tr><td>Test generation</td><td>Derive tests from assertion IDs without inspecting implementation.</td></tr>
+              <tr><td>Stub verification</td><td>Run generated tests against a <code>NotImplemented</code> stub; every test must fail. Any pass indicates a false or incomplete test.</td></tr>
+              <tr><td>Implementation</td><td>Generate or implement through injectable seams until all derived tests pass.</td></tr>
+              <tr><td>Compliance</td><td>Confirm assertion-to-test coverage, spec/version alignment, security gates, and release evidence.</td></tr>
+            </tbody>
+          </table>
+          <p>Test layers are: fast no-I/O unit tests on every commit; real-process integration with controlled external services; browser/UI tests against a real server and controlled backend; and full-stack E2E scenarios nightly or pre-release. Tests should use injectable interfaces. Mock tiers progress from in-process stubs to in-process protocol servers to subprocess protocol servers.</p>
+          <p>The proposed CI cadence is: pre-commit version-lock, unit, lint, and secret scan; PR generated-file drift, integration/UI, SAST, and dependency scan; nightly E2E, performance, EVAL, and a clean regeneration smoke test; pre-release a full compliance audit. Exact timings and tools are draft parameters, not obligations.</p>
+        </section>
+
+        <section id="security">
+          <p class="chapter">06 / Security and observability</p>
+          <h2>Security and logs are modeled as contracts, not cleanup work.</h2>
+          <div class="grid">
+            <div><h3>Security: spec</h3><p>Every credential, user-data, regulated, or trust-boundary module declares classification, constraints, and NEVER/ADVERSARIAL assertions before implementation.</p></div>
+            <div><h3>Security: enforcement</h3><p>The draft layers local lint, SAST, secret detection, and dependency/CVE scanning over the generated adversarial tests.</p></div>
+            <div><h3>Security: inheritance</h3><p>Reusable constraint specs inject tests into modules that declare them, e.g. credential values never appear in errors or logs.</p></div>
+          </div>
+          <p>The draft’s threat checklist covers credential exposure, response/header injection, session isolation, sandbox escape, path traversal, prototype pollution, ReDoS, command injection, SQL injection, and third-party vulnerabilities. The exact taxonomy is a starting checklist, not an exhaustive threat model.</p>
+          <div class="two">
+            <div><h3>Operational logging</h3><p>Structured entries, hierarchical component namespaces, correlation IDs, mandatory pre-write scrubbing, and levels TRACE/DEBUG/INFO/WARN/ERROR. TRACE is proposed as a bounded, on-demand diagnostic session rather than a permanent default.</p></div>
+            <div><h3>Audit trail</h3><p>A distinct, durable record for actor actions, accesses, and denials. The draft proposes synchronous writes, separate retention, and a hash chain to make integrity verification possible.</p></div>
+          </div>
+          <p>Operational logs use an asynchronous, back-pressure-aware pipeline; audit writes do not drop. Scrubbing is envisioned as non-bypassable: redact sensitive key names, detect secret-like patterns, and compare values with an in-memory known-secret registry. The old draft suggests SQLite/WAL storage, component-prefix querying, a live ring buffer, and optional OTLP exporters behind an interface.</p>
+        </section>
+
+        <section id="management">
+          <p class="chapter">07 / Delivery management</p>
+          <h2>Changes are proposals moving through the same evidence pipeline.</h2>
+          <p>The draft’s project-management layer is <strong>Spec-Cadenced Delivery</strong>. Rather than closing a calendar sprint with incomplete work, a change closes when its spec, tests, implementation, and required security/compliance evidence are complete. Its proposed unit of work is a versioned <strong>Spec Change Proposal (SCP)</strong>.</p>
+          <div class="flow">00-backlog → 01-spec-review → 02-test-gen → 03-stub-verify
+            → 04-code-gen → 05-sec-gate → 06-done</div>
+          <p>An SCP records the intended version change, affected spec, motivation, assertions added/changed/removed, blast radius, security impact, and dependencies. A special ARCH SCP is proposed for domain-boundary moves and must describe affected references plus an explicit migration. Requirements pass through a funnel: raw request → outcome statement → testable GWT requirement → boundary/forbidden cases → assigned owning spec.</p>
+          <div class="call"><strong>Important limitation:</strong> the draft’s assertion that a local <code>scps/</code> directory must replace all external planning tools is a governance preference, not a principle that should be assumed. The underlying need is one coherent, traceable change record.</div>
+        </section>
+
+        <section id="agent-context">
+          <p class="chapter">08 / Agent context</p>
+          <h2>Compact interpretation for future work.</h2>
+          <p>Use this only to understand and evaluate the old design. It must not override current repository documentation, user direction, or subsequently approved specifications.</p>
+          <div class="agent">
+            <header><span>old-spec-development-context.txt</span><button type="button" id="copy">Copy context</button></header>
+            <pre id="context">OLD SPEC DEVELOPMENT — NON-AUTHORITATIVE REFERENCE
+
+Status: This is a condensed record of a historical draft found in old_draft/develop/ (SKILL.md plus six reference guides). It is not NullSPEC's source of truth. Treat every rule, format, tool, threshold, and architectural claim as revisable.
+
+Intent: The draft proposes Spec-Driven Development (SDD): machine-readable, versioned behavioral specs drive tests, implementation, security checks, traceability, and impact analysis. Code is intended to be replaceable; the durable objective is explicit behavior plus evidence.
+
+Core loop: product vision → capabilities → version scope → domain/interface map → assertion-complete specs → generated tests → stub verification (all tests should fail) → generated/constrained implementation → compliance evidence. A defect should be reflected in the spec, test, or generation rule, not only patched in code.
+
+Spec graph: A spec has stable ID, semver, namespace, owner, typed inputs/outputs, dependencies, assertions, security constraints, performance targets, and regeneration metadata. Interface specs define seams; implementation specs define module behavior. Graph queries expose stale outputs and blast radius. Proposed assertion types: GWT, INVARIANT, NEVER, BOUNDARY, ADVERSARIAL, PERFORMANCE, EVAL. Assertion IDs are stable semantic slugs; tests retain them.
+
+Architecture: Plan separately at vision, capability, version, architect-session, and spec layers. Organize core types/contracts, behavioral domains, security constraints, logging contracts, and external-protocol proxies. Build core → interfaces → security → logging → domains → integration → UI/API. Cut scope between releases rather than quality within a capability.
+
+Verification: Use injectable seams; unit/no-I/O, integration, browser/UI, and E2E layers. The draft proposes version-lock and secret/lint checks pre-commit; integration/UI/SAST/dependency checks on PR; E2E/perf/EVAL/regeneration nightly. EVAL is intentionally isolated from fast deterministic checks.
+
+Security/observability: Declare security classification and forbidden/adversarial behavior before sensitive modules. Inherit reusable security constraints. Use structured operational logs, mandatory secret scrubbing, bounded diagnostic trace sessions, and a separate durable audit trail. These are proposals to evaluate, not implemented guarantees.
+
+Change management: An SCP records a spec change, its assertion delta, impact, risk, dependencies, and migration. Work completes on compliant evidence, not a calendar date. A single traceable change record is the goal; the specific filesystem Kanban is optional.
+
+Decision rule: Retain the useful goals—explicit contracts, traceability, testability, impact analysis, and controlled change—while independently deciding what is authoritative, feasible, proportionate to risk, and appropriate for the current system.</pre>
+          </div>
+        </section>
+
+        <footer><p>Source review completed against every file under <code>old_draft/develop/</code> on 2026-07-08. This page deliberately separates the draft’s intent from commitments for the current project.</p></footer>
+      </div>
+    </main>
+  </div>
+  <script>
+    document.getElementById('copy').addEventListener('click', async () => {
+      const button = document.getElementById('copy');
+      try { await navigator.clipboard.writeText(document.getElementById('context').textContent.trim()); button.textContent = 'Copied'; setTimeout(() => { button.textContent = 'Copy context'; }, 1600); }
+      catch { button.textContent = 'Select text to copy'; }
+    });
+  </script>
+</body>
+</html>

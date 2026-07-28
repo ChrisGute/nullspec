@@ -1,0 +1,850 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NullSpec — A Practical Guide (Coke Machine Walkthrough)</title>
+<style>
+:root{
+  --p:#f6f1e7;--i:#1e292c;--m:#586566;--l:#d8cebc;--n:#193e4d;
+  --b:#e3eef0;--g:#c89942;--r:#a34d2c;--ok:#2e705e;--w:#fffdf8;--nav:#203f4d;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:#12242c;color:var(--i);
+  font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;
+  overflow:hidden;
+}
+/* ---------- deck frame ---------- */
+.deck{position:fixed;inset:0;display:flex;align-items:stretch;justify-content:center}
+.slide{
+  position:absolute;inset:0;display:none;
+  padding:64px clamp(24px,6vw,110px) 92px;
+  overflow:auto;background:var(--p);
+  animation:fade .35s ease;
+}
+.slide.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.wrap{max-width:1080px;margin:0 auto}
+/* ---------- typography ---------- */
+.eyebrow{margin:0 0 14px;color:var(--r);font:800 .72rem ui-monospace,Consolas,monospace;letter-spacing:.16em;text-transform:uppercase}
+h1,h2,h3{color:#16303a;font-family:Georgia,"Times New Roman",serif;letter-spacing:-.02em}
+h1{margin:0 0 18px;font-size:clamp(2.4rem,5.4vw,4.4rem);line-height:.98}
+h2{margin:0 0 16px;font-size:clamp(1.7rem,3.3vw,2.7rem);line-height:1.05}
+h3{margin:0 0 6px;font-size:1.08rem}
+p{max-width:860px;margin:0 0 15px}
+.lede{color:#3c4e51;font:1.22rem/1.6 Georgia,"Times New Roman",serif;max-width:820px}
+.muted{color:var(--m)}
+strong{color:#5f3417}
+code{font:.92em ui-monospace,Consolas,monospace;background:#efe7d5;padding:1px 5px;border-radius:3px;color:#5a3f1c}
+/* ---------- reusable blocks ---------- */
+.call{margin:20px 0;padding:16px 20px;background:#fffaf0;border:1px solid #ddceb4;border-left:5px solid var(--g);box-shadow:5px 5px 0 #c8994220}
+.call strong{color:#6c381f}
+.warn{background:#faece5;border:1px solid #e8c5b4;border-left:5px solid var(--r);box-shadow:none}
+.warn strong{color:#843d23}
+.good{background:#e9f2ee;border:1px solid #bcd6cb;border-left:5px solid var(--ok);box-shadow:none}
+.good strong{color:#215a4a}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:24px 0}
+.cards.two{grid-template-columns:1fr 1fr}
+.cards.four{grid-template-columns:repeat(2,1fr)}
+.cards>div{padding:18px 18px;background:#ffffff70;border-top:3px solid var(--n);min-height:120px}
+.cards>div:nth-child(3n+2){border-color:var(--g)}
+.cards>div:nth-child(3n){border-color:var(--ok)}
+.cards p{margin:0;color:#4c595c;font-size:.92rem}
+.pill{display:inline-block;padding:3px 10px;border-radius:20px;background:var(--b);color:#1e4a58;font:700 .68rem ui-monospace,monospace;letter-spacing:.06em}
+.pill.g{background:#f6ecd3;color:#7a561a}.pill.r{background:#f5ddd2;color:#8a3d22}.pill.ok{background:#d9ece4;color:#215a4a}
+/* ---------- code / terminal ---------- */
+pre{margin:16px 0;padding:18px 20px;overflow:auto;background:#162f3a;color:#e9f2ee;border-radius:6px;
+    font:.82rem/1.6 ui-monospace,Consolas,monospace;box-shadow:0 14px 30px #0006}
+pre .c{color:#8fb3ad}       /* comment  */
+pre .k{color:#e4c674}       /* key/keyword */
+pre .s{color:#9fd0bf}       /* string */
+pre .x{color:#e79a76}       /* accent/rust */
+pre .ok{color:#7fd6a9}
+pre .no{color:#ef9a8a}
+.term{background:#0f1f26}
+.term b{color:#e4c674;font-weight:400}
+/* ---------- table ---------- */
+table{width:100%;border-collapse:collapse;margin:18px 0;font-size:.9rem;background:var(--w)}
+th,td{padding:10px 12px;border:1px solid var(--l);text-align:left;vertical-align:top}
+th{background:#eef4f0;font:700 .74rem ui-monospace,monospace;letter-spacing:.05em;color:#2a4148;text-transform:uppercase}
+td code{background:#f1ead8}
+/* ---------- steps ---------- */
+.steps{margin:20px 0 0;padding:0;list-style:none;counter-reset:s}
+.steps li{position:relative;padding:0 0 20px 54px;counter-increment:s}
+.steps li:before{content:counter(s);position:absolute;left:0;top:-2px;display:grid;width:34px;height:34px;place-items:center;border-radius:50%;background:var(--n);color:#fff;font:700 .85rem Georgia,serif}
+.steps li:not(:last-child):after{content:"";position:absolute;top:34px;bottom:0;left:16px;border-left:1px solid var(--l)}
+.steps p{margin:0;color:#4c595c;font-size:.92rem}
+/* ---------- figure ---------- */
+.fig{margin:22px 0 8px;padding:18px;background:var(--w);border:1px solid var(--l);border-radius:6px;box-shadow:0 12px 26px #0003}
+.fig svg{display:block;width:100%;height:auto}
+figcaption{margin:10px 2px 0;color:#606a6a;font-size:.8rem}
+.st{fill:#173843;font:700 15px Georgia,serif}
+.sl{fill:#173843;font:700 12.5px system-ui,sans-serif}
+.sc{fill:#57666a;font:11px system-ui,sans-serif}
+.sk{fill:#a14b2a;font:700 10px ui-monospace,monospace;letter-spacing:1px}
+.node{fill:#f8f2e5;stroke:#c9b993;stroke-width:1.5}
+.blue{fill:#e4eef0;stroke:#6c9bab;stroke-width:1.5}
+.green{fill:#e6f0ea;stroke:#73a18e;stroke-width:1.5}
+.rust{fill:#f5e7df;stroke:#ba7559;stroke-width:1.5}
+.gold{fill:#faf0d6;stroke:#d7b25e;stroke-width:1.5}
+/* ---------- title slide ---------- */
+.title{min-height:100%;display:flex;flex-direction:column;justify-content:center}
+.title h1{font-size:clamp(3rem,8vw,6.4rem)}
+.badge{display:inline-block;margin-bottom:26px;padding:7px 14px;background:var(--n);color:#f2d081;font:800 .72rem ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase;border-radius:3px}
+.title .lede{margin-top:22px;font-size:1.4rem}
+.rail{margin-top:40px;display:flex;flex-wrap:wrap;gap:10px}
+.rail span{padding:6px 12px;background:#ffffff85;border:1px solid var(--l);font-size:.8rem;color:#3c4e51}
+/* ---------- chrome: nav, progress, counter ---------- */
+.bar{position:fixed;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;gap:14px;
+     padding:0 20px;background:#0f1f26;color:#cfe0dd;z-index:20;border-top:2px solid var(--g)}
+.bar .t{font:700 .74rem ui-monospace,monospace;color:#f2c766;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .sp{flex:1}
+.bar button{padding:7px 14px;border:0;border-radius:3px;background:#e4c674;color:#12242c;cursor:pointer;font:700 .78rem system-ui}
+.bar button:disabled{opacity:.35;cursor:default}
+.bar .num{font:700 .78rem ui-monospace,monospace;color:#9fb6b3;min-width:56px;text-align:center}
+.prog{position:fixed;left:0;top:0;height:4px;background:var(--g);z-index:30;transition:width .3s}
+.dots{position:fixed;top:14px;right:20px;display:flex;gap:5px;z-index:20;max-width:60vw;flex-wrap:wrap;justify-content:flex-end}
+.dots i{width:9px;height:9px;border-radius:50%;background:#ffffff30;cursor:pointer;transition:.2s}
+.dots i.on{background:var(--g);transform:scale(1.25)}
+.hint{position:fixed;bottom:64px;right:18px;z-index:20;color:#8aa;font:.72rem ui-monospace,monospace;opacity:.7}
+@media(max-width:760px){
+  .slide{padding:52px 22px 80px}
+  .cards,.cards.two,.cards.four{grid-template-columns:1fr}
+  .dots{display:none}
+  h1{font-size:2.4rem}.title h1{font-size:3rem}
+}
+</style>
+</head>
+<body>
+<div class="prog" id="prog"></div>
+<div class="dots" id="dots"></div>
+<div class="hint">← / → to navigate</div>
+<div class="deck" id="deck">
+
+<!-- ============ 1 · TITLE ============ -->
+<section class="slide on">
+  <div class="wrap title">
+    <span class="badge">Practical guide · v2026-07-08-claude</span>
+    <h1>NullSpec, <br>from the developer's chair.</h1>
+    <p class="lede">How you actually build software when the <strong>spec is the asset</strong> and the code is a disposable build artifact your AI agents regenerate on demand — walked end-to-end through one small, tangible system: the controller for a <strong>Coke vending machine</strong>.</p>
+    <div class="rail">
+      <span>What NullSpec is</span>
+      <span>How your agents process it</span>
+      <span>Writing your first spec</span>
+      <span>The regenerate → verify loop</span>
+      <span>Making incremental changes</span>
+      <span>When (not) to use it</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2 · THE ONE IDEA ============ -->
+<section class="slide">
+  <div class="wrap">
+    <p class="eyebrow">01 · The one idea to hold onto</p>
+    <h2>Your code stops being the thing you protect.</h2>
+    <p class="lede">You already made this jump once. Servers went from hand-fed "pets" to disposable "cattle" — the <em>Terraform file</em> became the durable asset and the running box became <code>terraform destroy</code>-able. NullSpec says the same thing is now happening to application code.</p>
+    <div class="cards two">
+      <div>
+        <h3>The durable asset</h3>
+        <p>The <strong>specification</strong> and its <strong>machine-checkable evidence</strong>. This is what you author, own, review, and version. It is the source of truth.</p>
+      </div>
+      <div>
+        <h3>The disposable artifact</h3>
+        <p>The <strong>code</strong> in <code>src/</code>. A cheap model regenerates it from the spec whenever needed. Its value <em>as a durable asset</em> is null — hence the name.</p>
+      </div>
+    </div>
+    <div class="call"><strong>The operating rule (the "null hypothesis"):</strong> all code is assumed non-conformant until deterministic evidence proves it meets the spec. Code is guilty until proven innocent. Trust is never inferred from reading it or from a model's opinion of it — it is <em>earned by evidence, or it does not exist.</em></div>
+  </div>
+</section>
+
+<!-- ============ 3 · TWO WORDS ============ -->
+<section class="slide">
+  <div class="wrap">
+    <p class="eyebrow">02 · Two words you must never confuse</p>
+    <h2>Conformant is not the same as correct.</h2>
+    <div class="cards two">
+      <div style="border-color:var(--ok)">
+        <span class="pill ok">what NullSpec delivers</span>
+        <h3 style="margin-top:10px">Conformant</h3>
+        <p>Every obligation you wrote down is discharged by a verifier. This is provable, repeatable, and what "release" means.</p>
+      </div>
+      <div style="border-color:var(--r)">
+        <span class="pill r">what it cannot promise</span>
+        <h3 style="margin-top:10px">Correct</h3>
+        <p>Does what you <em>actually meant</em>. If you forgot to specify something, the system can be fully conformant and still wrong. NullSpec narrows that gap; it never claims to close it.</p>
+      </div>
+    </div>
+    <div class="call"><strong>Why this matters for a vending machine:</strong> if your spec never says "never dispense two cans for one payment," a conformant machine may happily do it. The discipline is about making the obligation set <em>tight enough</em> that "conformant" gets very close to "correct" — and every escaped bug becomes a permanent new obligation so the same class can't escape twice.</div>
+  </div>
+</section>
+
+<!-- ============ 4 · OLD FLOW VS NULLSPEC ============ -->
+<section class="slide">
+  <div class="wrap">
+    <p class="eyebrow">03 · How this replaces your current flow</p>
+    <h2>Where the developer's effort moves.</h2>
+    <table>
+      <tr><th style="width:22%">Stage</th><th>Your flow today</th><th>Under NullSpec</th></tr>
+      <tr><td><strong>You write</strong></td><td>Code, plus a ticket describing intent in prose.</td><td>A structured <strong>spec</strong>: contracts, forbidden behaviors, failure modes, each bound to a verifier.</td></tr>
+      <tr><td><strong>AI's job</strong></td><td>Autocomplete / "write this function," you eyeball it.</td><td>A cheap model <strong>generates the whole module</strong> against a fixed target and loops until every check passes.</td></tr>
+      <tr><td><strong>Trust comes from</strong></td><td>Code review + tests you hope cover enough.</td><td><strong>Deterministic verifiers</strong> (scripts, type checks, graph queries) that return the same pass/fail every run.</td></tr>
+      <tr><td><strong>A change means</strong></td><td>Edit code, hope you didn't break a caller.</td><td>Edit the spec → blast radius is <em>computed</em> → regenerate only affected modules.</td></tr>
+      <tr><td><strong>A bug fix is</strong></td><td>Patch the code.</td><td>Patch the <em>spec/obligation/verifier</em>, then regenerate. A hand-patch gets deleted next cycle by design.</td></tr>
+    </table>
+    <div class="call"><strong>The mental shift:</strong> you move up a layer. You stop being the person who writes the code and become the person who writes the <em>definition the code is compiled from</em> — like moving from assembly to a high-level language, except the "compiler" is an AI agent + a wall of scripts.</div>
+  </div>
+</section>
+
+<!-- ============ 5 · THREE ROLES / ECONOMICS ============ -->
+<section class="slide">
+  <div class="wrap">
+    <p class="eyebrow">04 · Why this is affordable — the model tiers</p>
+    <h2>Spend the expensive tokens once. Spend the cheap ones forever.</h2>
+    <div class="fig">
+      <svg viewBox="0 0 940 250" role="img" aria-label="Model tiering: frontier authors, cheap implements, scripts verify">
+        <rect x="14" y="40" width="250" height="170" rx="6" class="gold"/>
+        <text x="34" y="70" class="sk">EXPENSIVE · RUNS ONCE</text>
+        <text x="34" y="98" class="st">Frontier model</text>
+        <text x="34" y="124" class="sc">Architect &amp; harness author.</text>
+        <text x="34" y="142" class="sc">Writes the spec, interfaces,</text>
+        <text x="34" y="160" class="sc">obligations &amp; verifiers.</text>
+        <text x="34" y="188" class="sc">Never sits in the trust loop.</text>
+        <rect x="345" y="40" width="250" height="170" rx="6" class="blue"/>
+        <text x="365" y="70" class="sk">CHEAP · RUNS MANY TIMES</text>
+        <text x="365" y="98" class="st">Local / small model</text>
+        <text x="365" y="124" class="sc">Implementer. Reads the exact</text>
+        <text x="365" y="142" class="sc">failing obligation + its</text>
+        <text x="365" y="160" class="sc">counterexample, regenerates</text>
+        <text x="365" y="178" class="sc">the module, tries again.</text>
+        <rect x="676" y="40" width="250" height="170" rx="6" class="green"/>
+        <text x="696" y="70" class="sk">~FREE · RUNS EVERY TIME</text>
+        <text x="696" y="98" class="st">Scripts (no model)</text>
+        <text x="696" y="124" class="sc">Verifiers. Type checks, AST</text>
+        <text x="696" y="142" class="sc">scans, graph queries, tests.</text>
+        <text x="696" y="160" class="sc">Grant trust. Cost compute,</text>
+        <text x="696" y="178" class="sc">not tokens.</text>
+        <path d="M264 125H345M595 125H676" stroke="#5d777e" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+        <path d="M801 210 Q560 250 470 212" stroke="#b8703f" stroke-width="2" fill="none" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+        <text x="560" y="245" class="sk" text-anchor="middle">FAIL → counterexample → retry</text>
+        <defs><marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7z" fill="#5d777e"/></marker></defs>
+      </svg>
+      <figcaption>The one genuinely novel move: treat the fixed, model-free verification harness as the capital asset, and disposable LLM code as the cheap, infinitely-repeatable input.</figcaption>
+    </div>
+    <div class="call"><strong>The bet, stated honestly:</strong> this pays off when a module is critical, long-lived, or regenerated many times, and the loop converges in a handful of attempts. It does <em>not</em> pay off for a one-off script. NullSpec asserts the <em>shape</em> of the economics — you measure the real "attempts-to-green" on a pilot.</div>
+  </div>
+</section>
+
+<!-- ============ 6 · VOCABULARY ============ -->
+<section class="slide">
+  <div class="wrap">
+    <p class="eyebrow">05 · The six words that run everything</p>
+    <h2>Your working vocabulary.</h2>
+    <p>Learn these six and the rest of NullSpec is just detail. We'll use every one of them on the vending machine.</p>
+    <table>
+      <tr><th style="width:20%">Term</th><th>In plain terms</th></tr>
+      <tr><td><strong>Obligation</strong></td><td>A single promise, bound to the machinery that proves it: <em>"this claim, checked at this strength, by this verifier."</em></td></tr>
+      <tr><td><strong>Verifier</strong></td><td>A named, versioned, deterministic program that returns <code>PASS</code> or <code>FAIL(counterexample)</code>. The <em>only</em> thing allowed to grant trust.</td></tr>
+      <tr><td><strong>Assurance Ladder<br>(R1–R5)</strong></td><td>How <em>strong</em> a check is, from a nightly statistical eval (R1) up to a formal proof (R5). Every claim is checked at the highest rung its tooling can reach.</td></tr>
+      <tr><td><strong>Assurance Level<br>(NS-0…NS-4)</strong></td><td>How <em>much</em> risk a module carries, which sets the minimum rungs it must satisfy. A spike is NS-0; a safety core is NS-4.</td></tr>
+      <tr><td><strong>Facet</strong></td><td>A concern every module spec must address explicitly (security, failure, logging, performance…). Silence on a facet is a spec defect.</td></tr>
+      <tr><td><strong>Envelope</strong></td><td>The declared conditions (load, config, assumptions) under which a claim holds. Outside it, NullSpec claims nothing — but must fail safely.</td></tr>
+    </table>
+    <p class="muted">One more you'll meet later: an <strong>SCP</strong> (Spec Change Proposal) — the unit of tracked work when you change anything.</p>
+  </div>
+</section>
+
+<!-- ============ 7 · THE LADDER ============ -->
+<section class="slide">
+  <div class="wrap">
+    <p class="eyebrow">06 · Proof by code, not by opinion</p>
+    <h2>The Assurance Ladder.</h2>
+    <p class="lede">The rule that separates NullSpec from "the AI writes your app": <strong>if a script can check it, you are forbidden from asking a model to check it.</strong> Every property is discharged at the highest rung available for it.</p>
+    <table>
+      <tr><th>Rung</th><th>Mechanism</th><th>Strength</th><th>Model?</th><th>Vending-machine example</th></tr>
+      <tr><td><span class="pill ok">R5</span></td><td>Formal proof / type-level guarantee / exhaustiveness</td><td><strong>Sound</strong></td><td>No</td><td>State machine proven: <code>mode=IDLE ⇒ motor=off</code></td></tr>
+      <tr><td><span class="pill">R4</span></td><td>Static structural check (AST, graph query, config parse)</td><td>Bounded</td><td>No</td><td>No code path reaches the dispense motor without crossing the payment gate</td></tr>
+      <tr><td><span class="pill">R3</span></td><td>Derived test: given/when/then, boundary, property-based</td><td>Bounded</td><td>No</td><td><code>change_returned == paid − price</code> holds across 10k generated inputs</td></tr>
+      <tr><td><span class="pill g">R2</span></td><td>Runtime contract + fault injection</td><td>Bounded</td><td>No</td><td>Inject a motor jam → machine enters declared <code>FAIL_SAFE</code> state, refunds</td></tr>
+      <tr><td><span class="pill r">R1</span></td><td>Statistical eval over N runs (nightly, isolated)</td><td>Statistical</td><td>Yes</td><td>Only for irreducibly fuzzy output — a vending controller has none</td></tr>
+    </table>
+    <div class="warn"><strong>Rejected at lint time:</strong> writing "ask the model to confirm no exposed ports" when a script could parse the binary and list every bound port. That's a <em>spec defect</em>, not a verification step.</div>
+  </div>
+</section>
+
+<!-- ============ 8 · SOUND VS BOUNDED ============ -->
+<section class="slide">
+  <div class="wrap">
+    <p class="eyebrow">07 · The honest fine print on the ladder</p>
+    <h2>"Deterministic" is not the same as "sound."</h2>
+    <p class="lede">Every verifier gives the same verdict every run — that's determinism. But they differ in what they can <em>miss</em>, and NullSpec labels each one so you never mistake a strong-looking check for a proof.</p>
+    <div class="cards two">
+      <div style="border-color:var(--ok)">
+        <span class="pill ok">sound</span>
+        <h3 style="margin-top:10px">Cannot miss a violation in its class</h3>
+        <p>A type check, an exhaustiveness check, a discharged proof bound to the code. If it passes, that class of bug is impossible.</p>
+      </div>
+      <div style="border-color:var(--g)">
+        <span class="pill g">bounded</span>
+        <h3 style="margin-top:10px">Catches only what it can reach</h3>
+        <p>A taint scan only tracks values the code tagged. A port scan only sees static binds. A test only covers inputs it ran. Real, useful — with known blind spots that get recorded, not hidden.</p>
+      </div>
+    </div>
+    <div class="call"><strong>The "prove the model, not the code" trap:</strong> proving your vending state machine in TLA+ proves a <em>diagram</em>, not the code your cheap model emitted. So an R5 result only closes a <em>code</em> obligation when it's bound to the code — by construction (the type won't compile otherwise), by a synthesized runtime monitor derived from the same invariant, or by verified extraction. Otherwise the proof is filed as design-time evidence and the code obligation drops to the best bounded rung.</div>
+  </div>
+</section>
+
+<!-- ============ 9 · ASSURANCE LEVELS ============ -->
+<section class="slide">
+  <div class="wrap">
+    <p class="eyebrow">08 · Evidence proportionate to risk</p>
+    <h2>Not everything gets a proof — assurance levels.</h2>
+    <p class="lede">If every module needed a formal proof, the cost model would collapse. So each spec declares a level, and the level sets the <em>minimum</em> rungs. Most of your graph sits at NS-1/NS-2; a tiny critical core carries the expensive proofs.</p>
+    <table>
+      <tr><th>Level</th><th>Use for</th><th>Minimum rungs</th><th>In the Coke machine</th></tr>
+      <tr><td><span class="pill r">NS-0</span></td><td>Throwaway spikes</td><td>tests optional</td><td>A prototype LED animation, never shipped</td></tr>
+      <tr><td><span class="pill">NS-1</span></td><td>Low blast radius tooling</td><td>R3 + basic R4</td><td><code>vend.ui.Display</code> — the "insert coin" text</td></tr>
+      <tr><td><span class="pill">NS-2</span></td><td>Standard product modules</td><td>R3 + R4 + graph/deps</td><td><code>vend.inventory.Stock</code> — tracks cans left</td></tr>
+      <tr><td><span class="pill g">NS-3</span></td><td>Money / user-data critical</td><td>R2 + R3 + R4 + invariants</td><td><code>vend.money.Ledger</code> — never lose or invent money</td></tr>
+      <tr><td><span class="pill ok">NS-4</span></td><td>Safety / shared core types</td><td>R5 + all lower</td><td><code>vend.core.Transaction</code> — the state machine everything trusts</td></tr>
+    </table>
+    <div class="call"><strong>The key subtlety — assurance does not spread like a virus.</strong> A NS-2 module can depend on a NS-4 core type and stay NS-2. It doesn't re-prove the core; it just <em>consumes the one guarantee it relies on</em> (a graph check confirms the core discharges it). That's contract consumption, not proof contagion — and it's what keeps the cheap-implementer loop viable across most of your codebase.</div>
+  </div>
+</section>
+
+<!-- ============ 10 · FACETS ============ -->
+<section class="slide">
+  <div class="wrap">
+    <p class="eyebrow">09 · The checklist every module must answer</p>
+    <h2>Behavioral Facets: no silence allowed.</h2>
+    <p>Your instinct was right that software has "pillars" — security, testing, logging, and so on. NullSpec turns them into <strong>facets</strong>: concern-dimensions every module spec addresses <em>explicitly</em>, even if the answer is "N/A" with a justification the linter can see. An unaddressed facet is a spec defect.</p>
+    <div class="cards four">
+      <div><h3>F1 · Functional</h3><p>Exact inputs, outputs, states, transitions.</p></div>
+      <div><h3>F2 · Contracts</h3><p>Pre/post/invariants at every seam.</p></div>
+      <div><h3>F3 · Security &amp; authz</h3><p>What's forbidden under any input; who may do what.</p></div>
+      <div><h3>F4 · Reliability &amp; failure</h3><p>Failure modes, containment, fail-safe vs fail-operational.</p></div>
+      <div><h3>F6 · Logging &amp; audit</h3><p>Structured events, scrubbing, immutable audit trail.</p></div>
+      <div><h3>F8 · Performance</h3><p>Latency / throughput / memory budgets.</p></div>
+      <div><h3>F9 · Data &amp; state</h3><p>Persistent schema owned; forward-only migrations.</p></div>
+      <div><h3>F11 · Envelope</h3><p>The load, config &amp; assumptions the claims hold under.</p></div>
+    </div>
+    <p class="muted">(Also F5 testing, F7 observability, F10 supply chain, F12 provenance. Twelve in total — the deck shows the ones a vending machine leans on hardest.)</p>
+  </div>
+</section>
+
+<!-- ============ 11 · MEET THE PROJECT ============ -->
+<section class="slide">
+  <div class="wrap">
+    <p class="eyebrow">10 · The worked example</p>
+    <h2>Meet the project: a Coke machine controller.</h2>
+    <p class="lede">Small enough to hold in your head, real enough to have money, moving parts, failure modes, and things it must <em>never</em> do. Everything from here on is this machine, progressing through every mechanism you just learned.</p>
+    <div class="cards two">
+      <div>
+        <h3>What it does</h3>
+        <p>Takes coins, lets you pick a drink, dispenses exactly one can, returns correct change, and refunds you if it can't deliver.</p>
+      </div>
+      <div style="border-color:var(--r)">
+        <h3>What it must never do</h3>
+        <p>Dispense without payment. Take money and give nothing. Return wrong change. Vend two cans for one purchase. Lose track of a coin.</p>
+      </div>
+    </div>
+    <div class="call"><strong>Why it's a good teaching system:</strong> the "must never" list is short, concrete, and <em>testable</em> — which is exactly what NullSpec turns into forbidden-behavior obligations backed by scripts. A vending machine is a tiny critical system: real money, no room to "eyeball it."</div>
+  </div>
+</section>
+
+<!-- ============ 12 · LAYERED PLANNING ============ -->
+<section class="slide">
+  <div class="wrap">
+    <p class="eyebrow">11 · Step 1 — plan with the frontier model</p>
+    <h2>Vision → Capabilities → Roadmap.</h2>
+    <p>Before any spec, you sit with the expensive model and pin down intent. This is cheap thinking that prevents expensive rework.</p>
+    <pre><span class="c"># The planning conversation, distilled</span>
+<span class="k">VISION</span>   <span class="s">"A controller that sells cans for coins, correctly, and fails safe."</span>
+
+<span class="k">CAPABILITIES</span>
+  <span class="x">C1</span>  Accept and total coins
+  <span class="x">C2</span>  Select a product
+  <span class="x">C3</span>  Dispense exactly one can
+  <span class="x">C4</span>  Return correct change
+  <span class="x">C5</span>  Cancel / refund on demand or on failure
+  <span class="x">C6</span>  Track inventory and report telemetry
+
+<span class="k">ROADMAP</span>   <span class="c"># you cut whole capabilities between versions, never quality within one</span>
+  v1.0 → C1 C2 C3 C4 C5      <span class="c"># a working, safe coin machine</span>
+  v1.1 → C6                   <span class="c"># add inventory + telemetry</span>
+  v2.0 → C7 card payments     <span class="c"># later — we'll use this as the "change" example</span></pre>
+    <div class="call"><strong>The rule that keeps versions honest:</strong> you slice by <em>capability</em>, never by "we'll do a rough version now and make it good later." Every shipped capability is fully conformant. v1.0 does less than v2.0, but it is never <em>less trustworthy</em>.</div>
+  </div>
+</section>
+
+<!-- ============ 13 · DOMAIN MAP ============ -->
+<section class="slide">
+  <div class="wrap">
+    <p class="eyebrow">12 · Step 2 — the architecture the agent will build against</p>
+    <h2>Small modules with explicit seams.</h2>
+    <p>The frontier model proposes a domain map. Modules are kept small on purpose (Axiom A8): each one, <em>plus its full obligation set</em>, must fit inside a cheap model's context window. Oversized modules are an architecture defect.</p>
+    <div class="fig">
+      <svg viewBox="0 0 940 300" role="img" aria-label="Coke machine domain map">
+        <text x="14" y="24" class="sk">DEPENDENCIES POINT INWARD · THE CORE IS TINY AND TRUSTED</text>
+        <rect x="360" y="120" width="220" height="70" rx="6" class="green"/>
+        <text x="470" y="150" class="st" text-anchor="middle">vend.core</text>
+        <text x="470" y="172" class="sc" text-anchor="middle">Transaction state machine · Money type</text>
+        <text x="360" y="205" class="sk" text-anchor="middle" style="fill:#215a4a">NS-4</text>
+
+        <rect x="70" y="40" width="200" height="66" rx="6" class="blue"/>
+        <text x="170" y="68" class="sl" text-anchor="middle">vend.money</text>
+        <text x="170" y="88" class="sc" text-anchor="middle">CoinAcceptor · Ledger</text>
+        <text x="170" y="118" class="sk" text-anchor="middle">NS-3</text>
+
+        <rect x="670" y="40" width="200" height="66" rx="6" class="blue"/>
+        <text x="770" y="68" class="sl" text-anchor="middle">vend.dispense</text>
+        <text x="770" y="88" class="sc" text-anchor="middle">Dispenser · MotorDriver</text>
+        <text x="770" y="118" class="sk" text-anchor="middle">NS-3</text>
+
+        <rect x="70" y="210" width="200" height="66" rx="6" class="node"/>
+        <text x="170" y="238" class="sl" text-anchor="middle">vend.inventory</text>
+        <text x="170" y="258" class="sc" text-anchor="middle">Stock</text>
+        <text x="170" y="290" class="sk" text-anchor="middle" style="fill:#2a4148">NS-2</text>
+
+        <rect x="670" y="210" width="200" height="66" rx="6" class="node"/>
+        <text x="770" y="238" class="sl" text-anchor="middle">vend.ui</text>
+        <text x="770" y="258" class="sc" text-anchor="middle">Display · Keypad</text>
+        <text x="770" y="290" class="sk" text-anchor="middle" style="fill:#2a4148">NS-1</text>
+
+        <path d="M270 78 Q320 100 360 135" stroke="#5d777e" stroke-width="1.6" fill="none" marker-end="url(#a2)"/>
+        <path d="M670 78 Q620 100 580 135" stroke="#5d777e" stroke-width="1.6" fill="none" marker-end="url(#a2)"/>
+        <path d="M270 243 Q330 210 360 178" stroke="#5d777e" stroke-width="1.6" fill="none" marker-end="url(#a2)"/>
+        <path d="M670 243 Q610 210 580 178" stroke="#5d777e" stroke-width="1.6" fill="none" marker-end="url(#a2)"/>
+        <defs><marker id="a2" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7z" fill="#5d777e"/></marker></defs>
+      </svg>
+      <figcaption>Each box is one regenerable module. Arrows are declared dependencies (structured data in the spec — not prose), and a graph query enforces that no module reaches across a boundary except through a declared interface.</figcaption>
+    </div>
+    <div class="call"><strong>Note the levels.</strong> The money and dispense paths are NS-3 (real money, physical action). The one thing everything else trusts — the <code>Transaction</code> state machine and <code>Money</code> type — is NS-4 and deliberately <em>tiny</em>, because its blast radius is the whole machine.</div>
+  </div>
+</section>
+
+<!-- ============ 14 · ANATOMY OF A SPEC ============ -->
+<section class="slide">
+  <div class="wrap">
+    <p class="eyebrow">13 · Step 3 — write the spec (the thing you actually author)</p>
+    <h2>Anatomy of a module spec.</h2>
+    <p>This is the durable asset. It's YAML with a frozen schema the linter and registry enforce. Here is <code>vend.dispense.Dispenser</code>, annotated. Read it top to bottom — every block maps to a facet you learned.</p>
+    <pre><span class="k">spec:</span>
+  <span class="k">id:</span> <span class="s">"vend.dispense.Dispenser"</span>      <span class="c"># immutable name</span>
+  <span class="k">version:</span> <span class="s">"1.0.0"</span>                  <span class="c"># computed from change type, not chosen</span>
+  <span class="k">assurance_level:</span> <span class="x">NS-3</span>            <span class="c"># money + physical action → strict rungs</span>
+  <span class="k">provenance:</span>                        <span class="c"># F12 — who may author, who may regenerate</span>
+    <span class="k">author_tier:</span> frontier
+    <span class="k">impl_tier:</span> local
+
+<span class="k">interface:</span>                          <span class="c"># F1 — the seam</span>
+  <span class="k">inputs:</span>  [{ name: cmd, type: vend.core.DispenseCommand }]
+  <span class="k">outputs:</span> [{ name: result, type: vend.core.DispenseResult }]
+
+<span class="k">contracts:</span>                          <span class="c"># F2 — the promises</span>
+  <span class="k">pre:</span>
+    - id: <span class="s">"DSP.PRE.payment-cleared"</span>
+      requires: <span class="s">"cmd.transaction.state == PAID"</span>   <span class="c"># caller must have collected money first</span>
+  <span class="k">post:</span>
+    - id: <span class="s">"DSP.POST.exactly-one-can"</span>
+      guarantees: <span class="s">"result.cans_dispensed == 1 on success"</span>
+  <span class="k">invariants:</span>
+    - id: <span class="s">"DSP.INV.motor-idle-unless-vending"</span>
+      holds: <span class="s">"state != VENDING  ⇒  motor.power == 0"</span>
+
+<span class="k">failure:</span>                            <span class="c"># F4 — how it breaks, on purpose</span>
+  <span class="k">modes:</span>
+    - id: <span class="s">"DSP.FAIL.motor-jam"</span>
+      detect: <span class="s">"no can-drop sensor pulse within 3s"</span>
+      respond: <span class="x">FAIL_SAFE</span>              <span class="c"># stop motor, refund, alert supervisor</span>
+      supervisor: <span class="s">"vend.core.Supervisor"</span>
+
+<span class="k">assertions:</span>                         <span class="c"># F1/F3 — drive test generation</span>
+  - { id: <span class="s">"DSP.NEVER.dispense-without-payment"</span>, type: <span class="x">NEVER</span>,
+      condition: <span class="s">"a can is released while state != PAID"</span>,
+      severity: SECURITY_CRITICAL }
+  - { id: <span class="s">"DSP.GWT.happy-vend"</span>, type: GIVEN_WHEN_THEN,
+      given: <span class="s">"state==PAID and stock&gt;0"</span>, when: <span class="s">"dispense(cmd)"</span>,
+      then: <span class="s">"exactly one can released, state→COMPLETE"</span> }
+
+<span class="k">dependencies:</span>                       <span class="c"># F10 — STRUCTURED, not prose</span>
+  - { spec: <span class="s">"vend.core.Transaction"</span>, version: <span class="s">"&gt;=1.0.0"</span> }
+
+<span class="k">envelope:</span>                           <span class="c"># F11 — the claim is scoped to this</span>
+  assumptions: [<span class="s">"motor driver honors vend.dispense.MotorDriver contract"</span>]</pre>
+  </div>
+</section>
+
+<!-- ============ 15 · THE BINDING ============ -->
+<section class="slide">
+  <div class="wrap">
+    <p class="eyebrow">14 · The move that makes it real</p>
+    <h2>Every claim is bound to a verifier — or the build blocks.</h2>
+    <p class="lede">An assertion by itself is just a wish. The <strong>obligations</strong> block is where each claim is wired to a rung and a named verifier. This is the ledger the release gate queries.</p>
+    <pre><span class="k">obligations:</span>
+  - { discharges: <span class="s">"DSP.NEVER.dispense-without-payment"</span>,
+      rung: <span class="x">R4</span>,  verifier: <span class="s">"vend.verifiers.payment-gate-check@1.2.0"</span> }
+  - { discharges: <span class="s">"DSP.POST.exactly-one-can"</span>,
+      rung: <span class="x">R3</span>,  verifier: <span class="s">"vend.verifiers.dispense-count-test@1.0.0"</span> }
+  - { discharges: <span class="s">"DSP.INV.motor-idle-unless-vending"</span>,
+      rung: <span class="x">R2</span>,  verifier: <span class="s">"vend.verifiers.motor-invariant-monitor@1.1.0"</span> }
+  - { discharges: <span class="s">"DSP.FAIL.motor-jam"</span>,
+      rung: <span class="x">R2</span>,  verifier: <span class="s">"vend.verifiers.fault-injector@2.0.0"</span> }</pre>
+    <div class="cards two">
+      <div style="border-color:var(--r)">
+        <span class="pill r">build-blocking query #1</span>
+        <h3 style="margin-top:8px">Undischarged obligation</h3>
+        <p>An assertion with no obligation row. <em>Untested behavior — blocked.</em></p>
+      </div>
+      <div style="border-color:var(--r)">
+        <span class="pill r">build-blocking query #2</span>
+        <h3 style="margin-top:8px">Orphan verifier</h3>
+        <p>A verifier discharging nothing. <em>Dead weight — flagged.</em></p>
+      </div>
+    </div>
+    <div class="good"><strong>You didn't write those verifiers.</strong> They come from a maintained, meta-tested <strong>verifier standard library</strong> per ecosystem. You mostly <em>wire</em> stdlib verifiers to your claims. Building the trust root is NullSpec's job, not homework for every team.</div>
+  </div>
+</section>
+
+<!-- ============ 16 · WORKED VERIFIER 1 ============ -->
+<section class="slide">
+  <div class="wrap">
+    <p class="eyebrow">15 · "You can't just say 'do security scanning'"</p>
+    <h2>Worked verifier: never dispense without payment.</h2>
+    <p>Here's what "no can without money" actually <em>is</em> as a deterministic check — no model in the loop.</p>
+    <div class="cards two">
+      <div style="border-color:var(--r)">
+        <span class="pill r">the wrong way — rejected</span>
+        <p style="margin-top:8px">"Ask the model to read the code and confirm a can can't drop without payment." Non-deterministic, unauditable, unfalsifiable.</p>
+      </div>
+      <div style="border-color:var(--ok)">
+        <span class="pill ok">the NullSpec way — R4, no LLM</span>
+        <p style="margin-top:8px"><code>payment-gate-check</code> parses the code into a graph and proves the motor call is <em>unreachable</em> without first passing the payment gate.</p>
+      </div>
+    </div>
+    <pre><span class="c"># payment-gate-check (R4, bounded) — deterministic algorithm</span>
+<span class="k">1</span>  build the call/control-flow graph from the parsed module (artifact_ir)
+<span class="k">2</span>  locate every call to MotorDriver.release()          <span class="c"># the physical action</span>
+<span class="k">3</span>  for each, walk all paths backward to the entry point
+<span class="k">4</span>  <span class="ok">PASS</span>  if every path crosses a check of  transaction.state == PAID
+<span class="k">5</span>  <span class="no">FAIL</span>(counterexample = the path that skips the gate,
+        locus = dispense.py:47)  otherwise</pre>
+    <div class="call"><strong>The loop in action:</strong> the cheap model adds a "test dispense" debug path that skips the gate → verifier fails with the exact file:line → model regenerates without it. No one <em>argues</em> about whether it's safe. The <em>spec</em> decides, the <em>script</em> enforces. (Bounded caveat: it sees static paths, so the ecosystem profile also bans dynamic/reflective calls to shrink the blind spot.)</div>
+  </div>
+</section>
+
+<!-- ============ 17 · WORKED VERIFIER 2 ============ -->
+<section class="slide">
+  <div class="wrap">
+    <p class="eyebrow">16 · Climbing to a stronger rung</p>
+    <h2>Worked verifier: change is always exact.</h2>
+    <p>"Return correct change" is a <em>property</em>, not a single case. So it's discharged by a property-based test (R3) that throws thousands of generated inputs at the invariant.</p>
+    <pre><span class="c"># change-exactness-test (R3, bounded) — property, not example</span>
+<span class="k">property</span>  <span class="s">for all (paid, price) where paid >= price:</span>
+             <span class="s">let r = compute_change(paid, price)</span>
+             <span class="s">assert  sum(r.coins) == paid - price</span>       <span class="c"># never wrong amount</span>
+             <span class="s">assert  r.coins ⊆ machine.coin_denominations</span>  <span class="c"># only real coins</span>
+             <span class="s">assert  r.dispensable_from(coin_hopper)</span>       <span class="c"># machine actually has them</span>
+
+<span class="k">runner</span>    10,000 generated (paid, price) pairs + boundary cases
+             (exact money, off-by-one-cent, empty hopper, single denomination)</pre>
+    <div class="cards two">
+      <div>
+        <span class="pill ok">R5, if you can reach it</span>
+        <p style="margin-top:8px">In Rust you could make "change sums exactly" true <em>by construction</em> with a type that can't represent a wrong total — a sound guarantee.</p>
+      </div>
+      <div>
+        <span class="pill g">the escaped-defect ratchet</span>
+        <p style="margin-top:8px">If a "can't make change, hopper empty" bug ever reaches production, it becomes a <em>permanent new obligation</em>. The same class can't escape twice.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 18 · STATE MACHINE / FAILURE ============ -->
+<section class="slide">
+  <div class="wrap">
+    <p class="eyebrow">17 · A critical system is defined by how it fails</p>
+    <h2>The transaction as a proven state machine.</h2>
+    <p>The NS-4 <code>vend.core.Transaction</code> is the spine. Its legal states and transitions are declared, then model-checked so no reachable state violates a safety invariant — and the invariant is compiled into a runtime monitor so the proof binds to the shipped code.</p>
+    <div class="fig">
+      <svg viewBox="0 0 940 220" role="img" aria-label="Transaction state machine">
+        <defs><marker id="a3" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7z" fill="#5d777e"/></marker></defs>
+        <g>
+        <rect x="20"  y="80" width="130" height="54" rx="27" class="node"/><text x="85"  y="112" class="sl" text-anchor="middle">IDLE</text>
+        <rect x="215" y="80" width="150" height="54" rx="27" class="blue"/><text x="290" y="112" class="sl" text-anchor="middle">COLLECTING</text>
+        <rect x="430" y="80" width="130" height="54" rx="27" class="gold"/><text x="495" y="112" class="sl" text-anchor="middle">PAID</text>
+        <rect x="625" y="80" width="140" height="54" rx="27" class="green"/><text x="695" y="112" class="sl" text-anchor="middle">VENDING</text>
+        <rect x="820" y="80" width="110" height="54" rx="27" class="node"/><text x="875" y="112" class="sl" text-anchor="middle">COMPLETE</text>
+        <rect x="430" y="165" width="150" height="46" rx="23" class="rust"/><text x="505" y="193" class="sl" text-anchor="middle">REFUNDING</text>
+        </g>
+        <path d="M150 107H215" stroke="#5d777e" stroke-width="1.7" fill="none" marker-end="url(#a3)"/>
+        <path d="M365 107H430" stroke="#5d777e" stroke-width="1.7" fill="none" marker-end="url(#a3)"/><text x="397" y="98" class="sk" text-anchor="middle">≥price</text>
+        <path d="M560 107H625" stroke="#5d777e" stroke-width="1.7" fill="none" marker-end="url(#a3)"/><text x="592" y="98" class="sk" text-anchor="middle">select</text>
+        <path d="M765 107H820" stroke="#5d777e" stroke-width="1.7" fill="none" marker-end="url(#a3)"/>
+        <path d="M600 165 Q640 140 660 134" stroke="#a34d2c" stroke-width="1.7" fill="none" marker-end="url(#a3)"/><text x="660" y="160" class="sk">jam→refund</text>
+        <path d="M470 165 Q430 140 360 122" stroke="#a34d2c" stroke-width="1.7" fill="none" stroke-dasharray="4 3" marker-end="url(#a3)"/>
+        <path d="M290 134 Q360 200 460 190" stroke="#a34d2c" stroke-width="1.7" fill="none" marker-end="url(#a3)"/><text x="360" y="185" class="sk">cancel</text>
+      </svg>
+      <figcaption>Proven invariants: money is never lost (every COLLECTING either reaches PAID→COMPLETE or REFUNDING→IDLE with full return); the motor runs <em>only</em> in VENDING; no path reaches COMPLETE without passing PAID.</figcaption>
+    </div>
+    <div class="call"><strong>This is F4 done right.</strong> The old way had "adversarial tests" but no specified failure semantics. Here a motor jam isn't an unhandled exception — it's a declared transition (<code>VENDING → REFUNDING → IDLE</code>) that a fault-injection test (R2) actively triggers and verifies.</div>
+  </div>
+</section>
+
+<!-- ============ 19 · THE LOOP (TERMINAL) ============ -->
+<section class="slide">
+  <div class="wrap">
+    <p class="eyebrow">18 · Step 4 — let the cheap model grind</p>
+    <h2>The regenerate → verify loop, as you'd watch it.</h2>
+    <p>You wrote the spec. Now the implementer (a small/local model) generates <code>src/dispense.py</code> and loops against the fixed verifier set until every obligation is green. You are not in this loop — you're getting coffee.</p>
+    <pre class="term"><b>$ nullspec regen vend.dispense.Dispenser</b>
+<span class="c">→ tests generated from assertions, run against empty stub …</span>
+  <span class="no">✗ all 6 obligations FAIL on stub  (good — a passing stub means a broken test)</span>
+
+<span class="c">→ implementer[local-8b] attempt 1 …</span>
+  <span class="ok">✓ DSP.GWT.happy-vend</span>        <span class="ok">✓ DSP.POST.exactly-one-can</span>
+  <span class="no">✗ DSP.NEVER.dispense-without-payment</span>
+      counterexample: path dispense.py:47 reaches MotorDriver.release()
+      without checking transaction.state == PAID
+
+<span class="c">→ implementer[local-8b] attempt 2  (fed the counterexample) …</span>
+  <span class="ok">✓ DSP.NEVER.dispense-without-payment</span>
+  <span class="no">✗ DSP.INV.motor-idle-unless-vending</span>
+      counterexample: motor left powered after REFUNDING transition
+
+<span class="c">→ implementer[local-8b] attempt 3 …</span>
+  <span class="ok">✓ all 6 obligations discharged at required rung</span>
+<b>DONE</b>  vend.dispense.Dispenser @1.0.0  ·  3 attempts  ·  0 frontier tokens  ·  4.1s compute</pre>
+    <div class="call"><strong>Why a dumb model can do this:</strong> its target is <em>machine-precise</em>. It is never asked "is this good?" — it's told exactly which obligation failed and shown the counterexample. That's a deterministic thing to grind on, which is why an 8B local model handles it.</div>
+  </div>
+</section>
+
+<!-- ============ 20 · CONVERGENCE / ESCALATION ============ -->
+<section class="slide">
+  <div class="wrap">
+    <p class="eyebrow">19 · What happens when the cheap model can't get there</p>
+    <h2>Every loop is bounded. Stalls escalate.</h2>
+    <p class="lede">The economic thesis lives or dies on "attempts-to-green." So the loop is never open-ended: each assurance level sets a max-attempt budget and a stall detector (no net progress over <em>k</em> tries, or oscillation between the same two failures).</p>
+    <div class="fig">
+      <svg viewBox="0 0 940 150" role="img" aria-label="Escalation ladder">
+        <defs><marker id="a4" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7z" fill="#5d777e"/></marker></defs>
+        <rect x="10"  y="50" width="180" height="60" rx="6" class="green"/><text x="100" y="76" class="sl" text-anchor="middle">Cheap / local</text><text x="100" y="96" class="sc" text-anchor="middle">the default grind</text>
+        <rect x="250" y="50" width="180" height="60" rx="6" class="blue"/><text x="340" y="76" class="sl" text-anchor="middle">Mid-tier model</text><text x="340" y="96" class="sc" text-anchor="middle">more context, same harness</text>
+        <rect x="490" y="50" width="180" height="60" rx="6" class="gold"/><text x="580" y="76" class="sl" text-anchor="middle">Frontier impl</text><text x="580" y="96" class="sc" text-anchor="middle">rare, expensive</text>
+        <rect x="730" y="50" width="200" height="60" rx="6" class="rust"/><text x="830" y="76" class="sl" text-anchor="middle">Human SCP</text><text x="830" y="96" class="sc" text-anchor="middle">the spec is likely wrong</text>
+        <path d="M190 80H250M430 80H490M670 80H730" stroke="#5d777e" stroke-width="1.7" fill="none" marker-end="url(#a4)"/>
+        <text x="14" y="30" class="sk">STALL DETECTED → CLIMB ONE RUNG · EACH RUNG HAS AN OWNER + RECORDED COST</text>
+      </svg>
+    </div>
+    <div class="call"><strong>An escalation is a signal, not just a fallback.</strong> If the cheap model can't converge on <code>Dispenser</code>, that usually means the module is too hard for its size (Axiom A8) or the spec is under-constrained. The fix is often to <em>split the module</em> — which is why keeping modules small keeps regeneration cheap.</div>
+    <div class="good"><strong>Context is budgeted too.</strong> The implementer's real input is spec + obligations + dependency <em>interface summaries</em> (not full specs) + inherited constraints + the last few counterexamples. An R4 sizing verifier asserts that assembled bundle fits the model's window — so a module can never silently become un-regenerable.</div>
+  </div>
+</section>
+
+<!-- ============ 21 · DEFINITION OF DONE ============ -->
+<section class="slide">
+  <div class="wrap">
+    <p class="eyebrow">20 · Step 5 — release is a query, not a meeting</p>
+    <h2>"Done" is one SQL query returning empty.</h2>
+    <p>The registry holds every spec, obligation, and evidence run. Release for a module is defined mechanically: every obligation has a passing verifier run, at or above its required rung, inside the declared envelope, against the current spec version. No reviewer opinion, no vibes.</p>
+    <pre><span class="c">-- Definition of Done for :spec_id  →  rows returned ONLY for violations.</span>
+<span class="c">-- Empty result set = the entire release gate. That's it.</span>
+<span class="k">SELECT</span> o.id, <span class="s">'undischarged-or-failing'</span>
+<span class="k">FROM</span> obligations o
+<span class="k">LEFT JOIN</span> evidence e
+  <span class="k">ON</span> e.obligation_id = o.id
+ <span class="k">AND</span> e.verdict = <span class="s">'PASS'</span>
+ <span class="k">AND</span> e.achieved_rung >= o.required_rung
+ <span class="k">AND</span> e.envelope_id = (<span class="k">SELECT</span> envelope_id <span class="k">FROM</span> specs <span class="k">WHERE</span> id = o.spec_id)
+<span class="k">WHERE</span> o.spec_id = :spec_id <span class="k">AND</span> e.obligation_id <span class="k">IS NULL</span>
+<span class="k">UNION ALL</span>
+<span class="c">-- and the code must not be stale vs the spec it was generated from</span>
+<span class="k">SELECT</span> :spec_id, <span class="s">'impl-stale-vs-spec'</span>
+<span class="k">FROM</span> specs <span class="k">WHERE</span> id = :spec_id <span class="k">AND</span> impl_generated_at_version &lt;&gt; version;</pre>
+    <div class="call"><strong>This is the payoff of the whole discipline.</strong> "Is the Coke machine ready to ship?" stops being a judgment call over a PR and becomes a fact you can compute in milliseconds — and re-compute for free after every single regeneration.</div>
+  </div>
+</section>
+
+<!-- ============ 22 · INCREMENTAL CHANGE ============ -->
+<section class="slide">
+  <div class="wrap">
+    <p class="eyebrow">21 · The daily reality — making a change</p>
+    <h2>Adding card payments (C7), the NullSpec way.</h2>
+    <p class="lede">This is what "incremental development" feels like: you never open <code>src/</code>. You edit specs, and the blast radius tells you exactly what regenerates.</p>
+    <ol class="steps">
+      <li><h3>Open a Spec Change Proposal (SCP)</h3><p>A structured record: the version delta, motivation, and the obligation delta. Because you're adding a new payment path into a shared seam, this is an <strong>ARCH SCP</strong> and needs a migration plan.</p></li>
+      <li><h3>The blast radius is computed, not guessed</h3><p>A graph query returns every transitive dependent of the changed interface. You <em>see</em> the cost before committing to it.</p></li>
+      <li><h3>Version numbers are derived</h3><p>New payment type on the <code>vend.core.Transaction</code> interface = breaking = <strong>MAJOR</strong> (2.0.0). No "this feels like a 2.0" — the change type against the graph decides.</p></li>
+      <li><h3>Regenerate in topological tiers</h3><p><code>core</code> regenerates first; its verifiers run; only then does the next tier start. A failing tier halts the cascade with a precise cause.</p></li>
+    </ol>
+    <pre class="term"><b>$ nullspec blast-radius --change "add CardPayment to vend.core.Transaction"</b>
+  vend.core.Transaction        <span class="x">MAJOR 1.0.0 → 2.0.0</span>
+  ↳ affected (must regen):
+      vend.money.Ledger        NS-3   <span class="c"># now totals card + coin</span>
+      vend.money.CoinAcceptor  NS-3   <span class="c"># unchanged interface — regen to confirm</span>
+      vend.dispense.Dispenser  NS-3   <span class="c"># PRE now "PAID by any method"</span>
+      vend.ui.Display          NS-1
+  ↳ NOT affected:
+      vend.inventory.Stock     <span class="ok">— no dependency on payment method</span>
+<b>4 modules regenerate · 1 cross-team review triggered (money owner)</b></pre>
+    <div class="call"><strong>Contrast with today:</strong> normally you'd add card support and <em>hope</em> you found every place that assumed "payment == coins." Here the graph <em>tells</em> you, the affected modules regenerate against their unchanged obligations, and anything that quietly broke fails a verifier instead of a customer.</div>
+  </div>
+</section>
+
+<!-- ============ 23 · DATA NOT CATTLE ============ -->
+<section class="slide">
+  <div class="wrap">
+    <p class="eyebrow">22 · The exception to "delete and regenerate"</p>
+    <h2>Code is cattle. Data is not.</h2>
+    <p class="lede">Deleting <code>src/</code> and regenerating must never endanger the things you genuinely can't recreate. NullSpec draws a hard line at the data layer.</p>
+    <div class="cards two">
+      <div style="border-color:var(--ok)">
+        <span class="pill ok">regenerable — cattle</span>
+        <p style="margin-top:8px">The code that <em>reads and writes</em> inventory and the transaction log. Delete it, regenerate it from the spec, no harm done.</p>
+      </div>
+      <div style="border-color:var(--r)">
+        <span class="pill r">permanent record — never regenerated</span>
+        <p style="margin-top:8px">The actual can counts. The <strong>append-only, hash-chained audit trail</strong> of every sale and refund. The schema history and its migrations.</p>
+      </div>
+    </div>
+    <div class="call"><strong>For the Coke machine:</strong> when you add card payments and the transaction schema grows a <code>payment_method</code> column, that's a <strong>forward-only migration</strong> — a first-class artifact with its own obligations (tested against a fixture of the old schema, idempotent, preserves declared invariants). It is <em>never</em> regenerated destructively. You never lose a day of sales because the code got rebuilt.</div>
+  </div>
+</section>
+
+<!-- ============ 24 · HOTFIX + ROLES ============ -->
+<section class="slide">
+  <div class="wrap">
+    <p class="eyebrow">23 · Two things that keep it honest in the real world</p>
+    <h2>Emergencies and authority.</h2>
+    <div class="cards two">
+      <div>
+        <h3>The emergency hotfix rule</h3>
+        <p style="margin:6px 0 10px">Machines are jamming in the field at 2am. Hand-editing generated code is forbidden — but the fix is real. The sanctioned path is <strong>spec-first</strong>:</p>
+        <p>1. Write the fix as a <strong>PATCH SCP</strong> (a new obligation capturing the exact defect — minutes).<br>
+           2. Regenerate <em>only</em> the small affected module.<br>
+           3. Only if that can't converge in time may an Assurance Authority grant a <strong>time-boxed, role-stamped manual override</strong> — recorded, flagged non-conformant, with an auto-opened SCP that blocks the next release until restored.</p>
+      </div>
+      <div>
+        <h3>Who may do the privileged things</h3>
+        <p style="margin:6px 0 10px">Tooling enforces authority but can't decide it. Three roles, with author ≠ approver:</p>
+        <p><strong>Spec Owner</strong> — edits obligations, opens SCPs, triggers regen.<br>
+           <strong>Assurance Authority</strong> — approves assurance levels, envelope changes, signs release (never for a spec they authored).<br>
+           <strong>Verifier-stdlib Maintainer</strong> — publishes/quarantines verifiers.</p>
+      </div>
+    </div>
+    <div class="good"><strong>The through-line:</strong> there is no silent, permanent hand-patch and no untraceable privileged action. An override is a tracked liability with a deadline — not an escape hatch. Every escaped defect becomes a permanent guard.</div>
+  </div>
+</section>
+
+<!-- ============ 25 · WHEN TO USE ============ -->
+<section class="slide">
+  <div class="wrap">
+    <p class="eyebrow">24 · Be honest about fit</p>
+    <h2>When to reach for NullSpec — and when not to.</h2>
+    <div class="cards two">
+      <div style="border-color:var(--ok)">
+        <span class="pill ok">worth the overhead</span>
+        <h3 style="margin-top:8px">Critical · long-lived · iterated often</h3>
+        <p>The vending controller qualifies: real money, safety-adjacent, runs for years, gets new payment methods and products over its life. The spec is amortized over endless cheap regenerations.</p>
+      </div>
+      <div style="border-color:var(--r)">
+        <span class="pill r">don't bother</span>
+        <h3 style="margin-top:8px">One-off · short-lived · throwaway</h3>
+        <p>A script you run once. A weekend spike. Here the spec is slower to write than the code, and there's no lifetime of regenerations to pay it back. Use NS-0 or just… write the code.</p>
+      </div>
+    </div>
+    <div class="warn"><strong>The break-even is measured, not assumed.</strong> NullSpec pays off when <code>(frontier authoring + re-authoring + Σ compute) &lt; (cost of humans/frontier writing and maintaining the code directly)</code>. That inequality depends on your real attempts-to-green distribution — which you <em>measure on a pilot</em> before rolling out org-wide. NullSpec asserts the shape of the economics, not a guaranteed universal saving.</div>
+    <div class="call"><strong>What it is <em>not</em>:</strong> not vibe coding (nothing ships on a model's say-so), not "the AI writes your app" (the AI writes disposable code against your spec), and not a promise of bug-free software (it promises <em>conformance to an explicit, ratcheting spec within a stated envelope</em>).</div>
+  </div>
+</section>
+
+<!-- ============ 26 · YOUR FIRST WEEK ============ -->
+<section class="slide">
+  <div class="wrap">
+    <p class="eyebrow">25 · How to actually start</p>
+    <h2>Your first week on a NullSpec project.</h2>
+    <ol class="steps">
+      <li><h3>Plan with the frontier model</h3><p>Vision → capabilities → version roadmap → domain map. Cheap thinking that prevents expensive rework. (Slides 11–13.)</p></li>
+      <li><h3>Author the tiny critical core first</h3><p>The NS-4 <code>core</code> types and state machine — small on purpose, because everything trusts them. Get their proofs/invariants right before anything depends on them.</p></li>
+      <li><h3>Write specs outward, wiring stdlib verifiers</h3><p>For each module: fill every facet, declare contracts and forbidden behaviors, bind each claim to a verifier. Let the linter reject silence and un-discharged claims.</p></li>
+      <li><h3>Regenerate and watch the loop</h3><p>Cheap model grinds to green against the fixed harness. You review <em>spec-level failures</em> and escalations, not code diffs.</p></li>
+      <li><h3>Measure attempts-to-green</h3><p>This is your pilot's most important output. It tells you whether the economics work for your ecosystem before you commit the whole org.</p></li>
+      <li><h3>Change by SCP, forever</h3><p>Every future change edits the spec, computes its blast radius, and regenerates affected tiers. You stop opening <code>src/</code>.</p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ 27 · RECAP ============ -->
+<section class="slide">
+  <div class="wrap title">
+    <span class="badge">The mental model, in five lines</span>
+    <h2 style="font-size:clamp(1.8rem,3.4vw,2.9rem)">If you remember nothing else:</h2>
+    <div class="cards" style="grid-template-columns:1fr;gap:12px;margin-top:24px">
+      <div style="min-height:0"><p style="color:#2a3d40;font-size:1.05rem"><strong>1 ·</strong> The spec + its evidence is the asset. The code is disposable cattle your agents regenerate.</p></div>
+      <div style="min-height:0"><p style="color:#2a3d40;font-size:1.05rem"><strong>2 ·</strong> Trust is earned by deterministic verifiers, never by a model's opinion or a code review.</p></div>
+      <div style="min-height:0"><p style="color:#2a3d40;font-size:1.05rem"><strong>3 ·</strong> Frontier models author the spec + harness once; cheap models regenerate against it forever.</p></div>
+      <div style="min-height:0"><p style="color:#2a3d40;font-size:1.05rem"><strong>4 ·</strong> You change the definition, not the code. Blast radius is computed; affected modules regenerate.</p></div>
+      <div style="min-height:0"><p style="color:#2a3d40;font-size:1.05rem"><strong>5 ·</strong> It buys <em>conformance within an envelope</em> — high-assurance discipline at iteration speed. Not perfection, and honest about it.</p></div>
+    </div>
+    <p class="lede" style="margin-top:30px">You moved up a layer. The Coke machine still sells cans — but now the thing you own and defend is the definition of <em>correct</em>, and the machine that enforces it never gets tired, never eyeballs a diff, and never ships on a hunch.</p>
+  </div>
+</section>
+
+</div><!-- /deck -->
+
+<!-- ============ CHROME ============ -->
+<div class="bar">
+  <span class="t" id="ttl">NullSpec — A Practical Guide</span>
+  <span class="sp"></span>
+  <button id="prev">← Prev</button>
+  <span class="num" id="num">1 / 1</span>
+  <button id="next">Next →</button>
+</div>
+
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var dots = document.getElementById('dots');
+  var prog = document.getElementById('prog');
+  var num = document.getElementById('num');
+  var ttl = document.getElementById('ttl');
+  var prev = document.getElementById('prev');
+  var next = document.getElementById('next');
+  var titles = slides.map(function(s){
+    var h = s.querySelector('h1,h2');
+    return h ? h.textContent.trim() : 'Slide';
+  });
+  var i = 0;
+  slides.forEach(function(_,k){
+    var d = document.createElement('i');
+    d.addEventListener('click', function(){ go(k); });
+    dots.appendChild(d);
+  });
+  var dotEls = Array.prototype.slice.call(dots.children);
+  function go(n){
+    i = Math.max(0, Math.min(slides.length-1, n));
+    slides.forEach(function(s,k){ s.classList.toggle('on', k===i); });
+    dotEls.forEach(function(d,k){ d.classList.toggle('on', k===i); });
+    if(slides[i]) slides[i].scrollTop = 0;
+    prog.style.width = ((i)/(slides.length-1)*100)+'%';
+    num.textContent = (i+1)+' / '+slides.length;
+    ttl.textContent = (i===0? 'NullSpec — A Practical Guide' : titles[i]);
+    prev.disabled = (i===0);
+    next.disabled = (i===slides.length-1);
+  }
+  prev.addEventListener('click', function(){ go(i-1); });
+  next.addEventListener('click', function(){ go(i+1); });
+  document.addEventListener('keydown', function(e){
+    if(e.key==='ArrowRight'||e.key==='PageDown'){ go(i+1); e.preventDefault(); }
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){ go(i-1); e.preventDefault(); }
+    else if(e.key==='Home'){ go(0); }
+    else if(e.key==='End'){ go(slides.length-1); }
+  });
+  go(0);
+})();
+</script>
+</body>
+</html>
