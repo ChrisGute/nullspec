@@ -5,3 +5,7 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+
+# Ignore Git and archive marker files
+.gitignore
+.archive

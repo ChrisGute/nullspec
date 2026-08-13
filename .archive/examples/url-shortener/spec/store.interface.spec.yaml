@@ -1,0 +1,228 @@
+# @spec — Define stage artifact.
+# Interface spec: authored first, per the old draft's "Interface specs are
+# authored first, implementation specs depend on them" rule. Kept separate
+# from shortener.core.spec.yaml specifically to test whether that separation
+# is worth the extra file for something this small — see JOURNAL.md.
+#
+# STATUS: second review pass. First pass (see JOURNAL.md "Tuned up") fixed
+# structure/clarity but left the interface's `code`/`url` fields completely
+# unbounded — "opaque string" and "stored verbatim" both silently meant "any
+# length, any character, including control bytes and NUL, up to whatever
+# crashes the process first." That's a real security defect, not a
+# simplification, and it's fixed in this pass. See JOURNAL.md "Hardened"
+# for the full reasoning, and QUESTIONS.md #15–17 for what's still open.
+#
+# Still open, not fixed here because they're bigger-than-this-file
+# questions:
+#   - no capability-level document exists above this file at all
+#     (QUESTIONS.md #11)
+#   - "0.1.0" below is not backed by any defined versioning policy
+#     (QUESTIONS.md #12)
+#   - the `regeneration:` block is identical boilerplate in every spec
+#     file so far, which means it shouldn't be per-file at all
+#     (QUESTIONS.md #13)
+
+spec:
+  id: "shortener.core.CodeStore"
+  version: "0.1.0"  # ambiguous — see QUESTIONS.md #12, not a considered choice
+  namespace: "shortener.core"
+  owner: "example"
+  provides:
+    - "set(code, url) — bind a code to a url; refuses (returns False) rather than overwrites on collision"
+    - "get(code) — retrieve the url bound to a code, or None if unbound"
+  description: |
+    Contract for a key/value store mapping a short code to the long URL it
+    represents. Says nothing about persistence, durability, or backend —
+    only the observable behavior any implementation (in-memory, Redis,
+    Postgres, ...) must provide, INCLUDING the input envelope every backend
+    must accept and defend itself within (see `assertions` and `security`
+    below — this is not just Shortener's problem).
+
+    Must NEVER allow set() to silently overwrite an existing code with a
+    different URL. Must NEVER return a value for a code that was never set.
+
+interface:
+  inputs:
+    - name: code
+      type: str
+      required: true
+      description: >-
+        The short code being looked up (get) or bound (set). Shortener's
+        own business rule is stricter (exactly 7 chars, [A-Za-z0-9] only —
+        SHORT.GWT.code-format) — but this contract does NOT rely on every
+        caller getting that right. See STORE.BND.code-envelope: this store
+        enforces its own, looser, defense-in-depth envelope on every call,
+        regardless of caller.
+    - name: url
+      type: str
+      required: true
+      description: >-
+        The value to associate with a code in set(). Stored verbatim
+        within the bounds of STORE.BND.url-envelope — no scheme check, no
+        semantic validation (that's still Shortener's job), but length and
+        byte-safety ARE enforced here, not delegated.
+  outputs:
+    - name: get_result
+      type: "str | None"
+      description: >-
+        The url previously passed to set() for this exact code, returned
+        unmodified. None if no entry exists for this code — never an
+        exception, never an empty string standing in for "not found".
+    - name: set_result
+      type: bool
+      description: >-
+        True if code had no prior entry and the mapping was created. False
+        if code already had a *different* entry — refuse-on-collision, not
+        overwrite-on-collision (see STORE.NEVER.silent-overwrite-on-collision).
+        Calling set() again with the same code AND the same url is not
+        currently asserted either way — see QUESTIONS.md #14.
+
+assertions:
+  - id: "STORE.GWT.set-then-get-returns-same-url"
+    type: GIVEN_WHEN_THEN
+    given: "an empty store"
+    when: "set(code, url) is called, then get(code) is called"
+    then: "get(code) returns exactly url"
+
+  - id: "STORE.GWT.get-unknown-code-returns-none"
+    type: GIVEN_WHEN_THEN
+    given: "a store with no entry for code X"
+    when: "get(X) is called"
+    then: "returns None — never raises, never returns a default URL"
+
+  - id: "STORE.NEVER.silent-overwrite-on-collision"
+    type: NEVER
+    condition: "set(code, url_b) succeeds and replaces an existing set(code, url_a) where url_a != url_b"
+    severity: SECURITY_CRITICAL
+    rationale: >-
+      A silent overwrite would let a second party hijack an
+      already-published short link to point somewhere new after the fact —
+      the "open redirect via takeover" case. Refusing costs the caller one
+      retry with a new code; overwriting costs whoever already shared the
+      old link their trust in where it points.
+
+  - id: "STORE.GWT.set-existing-code-returns-false"
+    type: GIVEN_WHEN_THEN
+    given: "a store where code is already set to url_a"
+    when: "set(code, url_b) is called with url_b != url_a"
+    then: "returns False and get(code) still returns url_a, unchanged"
+
+  - id: "STORE.BND.code-envelope"
+    type: BOUNDARY
+    cases:
+      - "code longer than 256 characters → raises ValidationError before any backend interaction, on both get() and set()"
+      - "code containing any ASCII control character (0x00–0x1F, 0x7F), including NUL → raises ValidationError"
+      - "code containing '/' or '\\\\' → raises ValidationError — this store makes no promise about how a backend represents keys (filesystem path segment, DB key, cache key), so path-shaped input is rejected at the contract, not trusted to every future backend to handle safely"
+      - "empty string code → raises ValidationError"
+    note: >-
+      256/no-control-chars/no-path-separators is this contract's OWN
+      envelope, deliberately looser than Shortener's 7-char business rule.
+      The point is that CodeStore must be safe to call directly, by
+      anything, not only safe when Shortener happens to call it correctly
+      first. See JOURNAL.md "Hardened" for why this wasn't in the first
+      draft.
+
+  - id: "STORE.BND.url-envelope"
+    type: BOUNDARY
+    cases:
+      - "url longer than 8192 characters → raises ValidationError before any backend interaction — a resource-exhaustion guard, deliberately looser than Shortener's 2048-char business rule"
+      - "url containing a NUL byte → raises ValidationError — many backends (filesystem, C-based drivers) treat embedded NUL as string termination or an error; never pass it through"
+      - "empty string url → raises ValidationError"
+
+  - id: "STORE.NEVER.control-bytes-reach-backend"
+    type: NEVER
+    condition: "a code or url containing a control character, NUL byte, or path separator is passed to any underlying backend call, rather than being rejected first"
+    severity: SECURITY_CRITICAL
+    rationale: >-
+      This is what makes STORE.BND.code-envelope / url-envelope actually
+      matter: rejecting bad input at the boundary is worthless if a future
+      backend implementation validates only some call paths. The rejection
+      must happen once, in the shared contract layer, before any backend
+      is reached — see security.classification below.
+
+  - id: "STORE.ADV.injection-and-traversal-style-codes"
+    type: ADVERSARIAL
+    cases:
+      - "code = '../../../etc/passwd' → raises ValidationError (path separator), never reaches a backend"
+      - "code = \"'; DROP TABLE codes; --\" → raises ValidationError only if it violates the charset/length envelope; this contract does NOT claim SQL-injection safety by itself — a SQL-backed implementation MUST additionally use parameterized queries. See security.invariants."
+      - "code containing a NUL byte ('abc\\0def') → raises ValidationError"
+      - "url = 8300 repeated 'a' characters → raises ValidationError (STORE.BND.url-envelope), not an unbounded allocation"
+
+security:
+  classification: USER_DATA
+  classification_rationale: >-
+    This store never inspects or logs url content, but urls are
+    user-supplied and commonly carry sensitive query parameters (password
+    reset tokens, session identifiers, email addresses). It is the durable
+    record of that content, so USER_DATA is the correct floor —
+    PUBLIC would understate what's actually being stored.
+  constraints: []
+  # ^ nothing to inherit yet. research/old_draft/develop/references/security.md
+  # describes shared constraint specs (e.g. a reusable
+  # security.constraints.* spec that multiple modules inherit) — this
+  # exercise only has one module that needs these rules so far, so there's
+  # nothing to factor out yet. Revisit once a second module needs the same
+  # envelope. See QUESTIONS.md #15.
+  invariants:
+    - "code and url are validated against STORE.BND.code-envelope / STORE.BND.url-envelope on every call, regardless of caller — Shortener's stricter rules are additive, never a substitute."
+    - "No control character, NUL byte, or path separator in code or url ever reaches a backend call unrejected (STORE.NEVER.control-bytes-reach-backend)."
+    - "Per USER_DATA classification, per references/security.md's classification table, this store's writes SHOULD be independently auditable. NOT YET IMPLEMENTED — no audit trail exists anywhere in this exercise. Flagged, not built, see QUESTIONS.md #16."
+  threat_taxonomy_review:
+    # Assessed against the 10-category table in references/security.md.
+    # Documenting "does not apply" is deliberate — the point of the table
+    # is that every category gets a decision, not just the obvious ones.
+    - category: "Path Traversal"
+      applies: true
+      handled_by: "STORE.BND.code-envelope (rejects '/' and '\\\\'), STORE.ADV.injection-and-traversal-style-codes"
+    - category: "SQL Injection"
+      applies: "partially"
+      handled_by: >-
+        STORE.BND.code-envelope bounds length/charset, which shrinks the
+        attack surface but is NOT a substitute for parameterized queries in
+        any real SQL-backed implementation — that guarantee has to be an
+        implementation-level obligation, not something this spec can prove.
+        See QUESTIONS.md #17.
+    - category: "Credential Exposure"
+      applies: false
+      reason: "This store holds urls and codes, not credentials/tokens/passwords directly."
+    - category: "Header/Response Injection"
+      applies: false
+      reason: "This store has no HTTP layer — see README.md scope note."
+    - category: "Session Isolation Failure"
+      applies: false
+      reason: "This store has no concept of a session."
+    - category: "Sandbox Escape"
+      applies: false
+      reason: "No code execution happens here."
+    - category: "Prototype Pollution"
+      applies: false
+      reason: "No JSON parsing of untrusted structures happens in this contract."
+    - category: "ReDoS"
+      applies: false
+      reason: "No regex is applied to untrusted input in this contract (Shortener's code-format check is out of this file's scope)."
+    - category: "Command Injection"
+      applies: false
+      reason: "No shell commands are constructed anywhere in this contract."
+    - category: "Supply Chain CVEs"
+      applies: "backend-dependent"
+      handled_by: "No assertions — audit/scan tooling gate, per references/security.md, once a real backend (Redis/Postgres client library) is chosen."
+    - category: "Resource exhaustion via unbounded input"
+      applies: true
+      handled_by: "STORE.BND.code-envelope, STORE.BND.url-envelope"
+      note: >-
+        This category is NOT one of the 10 in references/security.md's
+        taxonomy table — it had to be added here because it's exactly the
+        gap you caught (unbounded code/url length). Worth proposing as an
+        11th taxonomy category rather than a one-off. See QUESTIONS.md #17.
+
+regeneration:
+  # NOTE: identical, word for word, to the regeneration block in
+  # shortener.core.spec.yaml. That repetition is itself evidence this
+  # belongs in one global policy, not copy-pasted per spec file — see
+  # QUESTIONS.md #13. Left as-is, not fixed, so the duplication stays
+  # visible until that's decided.
+  trigger: "spec version change"
+  policy: "DELETE implementation, regenerate from scratch"
+  test_first: true
+
+

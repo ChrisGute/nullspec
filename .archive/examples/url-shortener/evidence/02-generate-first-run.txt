@@ -1,0 +1,25 @@
+test_SHORT_BND_empty_url (test_shortener.TestShortenerBoundaries.test_SHORT_BND_empty_url) ... ok
+test_SHORT_BND_no_scheme (test_shortener.TestShortenerBoundaries.test_SHORT_BND_no_scheme) ... ok
+test_SHORT_BND_resolve_invalid_code_chars (test_shortener.TestShortenerBoundaries.test_SHORT_BND_resolve_invalid_code_chars) ... ok
+test_SHORT_BND_url_too_long (test_shortener.TestShortenerBoundaries.test_SHORT_BND_url_too_long) ... ok
+test_SHORT_GWT_collision_triggers_retry (test_shortener.TestShortenerCollision.test_SHORT_GWT_collision_triggers_retry) ... ok
+test_SHORT_GWT_code_format (test_shortener.TestShortenerHappyPath.test_SHORT_GWT_code_format) ... ok
+test_SHORT_GWT_happy_path_roundtrip (test_shortener.TestShortenerHappyPath.test_SHORT_GWT_happy_path_roundtrip) ... ok
+test_SHORT_GWT_resolve_unknown_code (test_shortener.TestShortenerHappyPath.test_SHORT_GWT_resolve_unknown_code) ... ok
+test_SHORT_GWT_same_url_shortened_twice (test_shortener.TestShortenerHappyPath.test_SHORT_GWT_same_url_shortened_twice) ... ok
+test_SHORT_INV_every_issued_code_resolves (test_shortener.TestShortenerHappyPath.test_SHORT_INV_every_issued_code_resolves) ... ok
+test_SHORT_ADV_data_scheme_rejected (test_shortener.TestShortenerNeverAndAdversarial.test_SHORT_ADV_data_scheme_rejected) ... ok
+test_SHORT_ADV_javascript_scheme_rejected (test_shortener.TestShortenerNeverAndAdversarial.test_SHORT_ADV_javascript_scheme_rejected) ... ok
+test_SHORT_ADV_leading_whitespace_not_silently_reclassified (test_shortener.TestShortenerNeverAndAdversarial.test_SHORT_ADV_leading_whitespace_not_silently_reclassified) ... ok
+test_SHORT_ADV_malformed_authority_handled_safely (test_shortener.TestShortenerNeverAndAdversarial.test_SHORT_ADV_malformed_authority_handled_safely) ... ok
+test_SHORT_ADV_mixed_case_scheme_accepted (test_shortener.TestShortenerNeverAndAdversarial.test_SHORT_ADV_mixed_case_scheme_accepted) ... ok
+test_STORE_GWT_get_unknown_code_returns_none (test_store.TestCodeStore.test_STORE_GWT_get_unknown_code_returns_none) ... ok
+test_STORE_GWT_set_existing_code_returns_false (test_store.TestCodeStore.test_STORE_GWT_set_existing_code_returns_false) ... ok
+test_STORE_GWT_set_then_get_returns_same_url (test_store.TestCodeStore.test_STORE_GWT_set_then_get_returns_same_url) ... ok
+test_STORE_NEVER_silent_overwrite_on_collision (test_store.TestCodeStore.test_STORE_NEVER_silent_overwrite_on_collision)
+SECURITY_CRITICAL ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.001s
+
+OK

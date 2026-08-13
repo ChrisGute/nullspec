@@ -1,0 +1,39 @@
+test_shortener (unittest.loader._FailedTest.test_shortener) ... ERROR
+test_store (unittest.loader._FailedTest.test_store) ... ERROR
+
+======================================================================
+ERROR: test_shortener (unittest.loader._FailedTest.test_shortener)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_shortener
+Traceback (most recent call last):
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/loader.py", line 426, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/loader.py", line 367, in _get_module_from_name
+    __import__(name)
+    ~~~~~~~~~~^^^^^^
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/test_shortener.py", line 16, in <module>
+    from code_store import InMemoryCodeStore  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'code_store'
+
+
+======================================================================
+ERROR: test_store (unittest.loader._FailedTest.test_store)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_store
+Traceback (most recent call last):
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/loader.py", line 426, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/loader.py", line 367, in _get_module_from_name
+    __import__(name)
+    ~~~~~~~~~~^^^^^^
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/test_store.py", line 14, in <module>
+    from code_store import InMemoryCodeStore  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'code_store'
+
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.000s
+
+FAILED (errors=2)

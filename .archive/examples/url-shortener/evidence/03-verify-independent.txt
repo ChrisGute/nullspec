@@ -1,0 +1,10 @@
+ASSERTION                                               RESULT DETAIL
+SHORT.GWT.happy-path-roundtrip                          OK     
+SHORT.GWT.code-format                                   OK     
+SHORT.NEVER.non-http-scheme-accepted                    OK     
+SHORT.BND.input-edge-cases (empty)                      OK     
+SHORT.GWT.resolve-unknown-code                          OK     
+STORE.NEVER.silent-overwrite-on-collision               OK     
+SHORT.BND.exactly-2048-chars (undocumented case)        OK     accepted, code=dZdMX0W
+
+ALL PASS

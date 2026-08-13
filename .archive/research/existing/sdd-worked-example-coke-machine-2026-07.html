@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Coke Machine Walkthrough — Spec Kit vs. OpenSpec vs. BMAD, Step by Step</title>
+<style>
+:root { --paper:#f6f1e7; --ink:#1e292c; --muted:#586566; --line:#d8cebc; --navy:#193e4d; --blue:#e3eef0; --gold:#c89942; --rust:#a34d2c; --green:#2e705e; --white:#fffdf8; --purple:#5c4a72; }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.62 system-ui,-apple-system,"Segoe UI",sans-serif; }
+.shell { display:grid; grid-template-columns:280px minmax(0,1fr); min-height:100vh; }
+nav { position:sticky; top:0; height:100vh; overflow:auto; padding:30px 23px; color:#eef3ef; background:#203f4d; border-right:6px solid var(--gold); }
+.mark { margin:0 0 23px; color:#f2d081; font:800 .69rem ui-monospace,Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; }
+nav h2 { margin:0 0 8px; color:#fff; font:700 1.18rem/1.15 Georgia,serif; }
+nav p { margin:0 0 22px; color:#bbcbce; font-size:.8rem; }
+nav ol { margin:0; padding:0; list-style:none; counter-reset:toc; }
+nav li { border-top:1px solid #ffffff28; counter-increment:toc; }
+nav a { display:block; padding:8px 0; color:#edf3f1; text-decoration:none; font-size:.79rem; }
+nav a::before { content:counter(toc,decimal-leading-zero); display:inline-block; width:29px; color:#f2c766; font:700 .67rem ui-monospace,Consolas,monospace; }
+nav a:hover { color:#f2c766; }
+nav footer { margin-top:25px; color:#b1c2c4; font-size:.7rem; }
+main { min-width:0; }
+.page { width:min(1000px,100%); margin:auto; padding:0 62px 78px; }
+header { padding:80px 0 54px; border-bottom:1px solid var(--line); }
+.eyebrow,.chapter { margin:0 0 13px; color:var(--rust); font:800 .72rem ui-monospace,Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; }
+h1,h2,h3 { color:#18303a; font-family:Georgia,"Times New Roman",serif; }
+h1 { margin:0; max-width:780px; font-size:clamp(2.4rem,5.2vw,4.1rem); line-height:.98; letter-spacing:-.04em; }
+h2 { margin:0 0 16px; font-size:clamp(1.75rem,2.9vw,2.35rem); line-height:1.08; letter-spacing:-.03em; }
+h3 { margin:0 0 6px; font-size:1.04rem; }
+p { max-width:800px; margin:0 0 17px; }
+.deck { margin:25px 0 0; max-width:750px; color:#3e5053; font:1.1rem/1.6 Georgia,"Times New Roman",serif; }
+section { padding:50px 0; border-bottom:1px solid var(--line); scroll-margin-top:25px; }
+.notice { margin:26px 0 0; padding:18px 20px; background:#faece5; border:1px solid #e8c5b4; border-left:5px solid var(--rust); color:#5b3022; }
+.notice strong { color:#843d23; }
+.call { margin:18px 0; padding:15px 18px; background:#fffaf0; border:1px solid #ddceb4; border-left:5px solid var(--gold); }
+.call strong { color:#6c381f; }
+.friction { margin:16px 0; padding:15px 18px; background:#faece5cc; border:1px solid #e8c5b4; border-left:5px solid var(--rust); font-size:.92rem; }
+.friction strong { color:#843d23; }
+.toolhead { display:flex; align-items:center; gap:12px; margin:0 0 6px; }
+.toolhead .swatch { width:14px; height:14px; border-radius:3px; flex:none; }
+.sk .swatch{ background:var(--navy); } .os .swatch{ background:var(--green); } .bm .swatch{ background:var(--purple); }
+.sk h2, .sk h3 { color:#18303a; } .steps { counter-reset:step; padding:0; margin:20px 0; list-style:none; }
+.steps > li { position:relative; margin:0 0 18px; padding:4px 0 4px 46px; border-left:2px solid var(--line); }
+.steps > li::before { counter-increment:step; content:counter(step); position:absolute; left:-15px; top:0; width:30px; height:30px; border-radius:50%; background:var(--navy); color:#fff; font:700 .82rem ui-monospace,Consolas,monospace; display:flex; align-items:center; justify-content:center; }
+.os .steps > li::before { background:var(--green); }
+.bm .steps > li::before { background:var(--purple); }
+.steps h3 { margin:0 0 4px; font-size:1rem; }
+.steps p { margin:0 0 6px; font-size:.93rem; color:#3e5053; }
+.steps .art { display:inline-block; margin:2px 6px 2px 0; padding:2px 8px; background:#e5efee; color:#193e4d; border-radius:2px; font:700 .68rem ui-monospace,Consolas,monospace; }
+.os .steps .art { background:#e2ede8; color:#1d4c3c; }
+.bm .steps .art { background:#ece7f2; color:#40325a; }
+.grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:25px 0; }
+.grid > div { padding:17px 16px; background:#ffffff61; border-top:3px solid var(--navy); }
+.grid > div:nth-child(2) { border-color:var(--gold); }
+.grid > div:nth-child(3) { border-color:var(--green); }
+.grid p { margin:0; color:#536063; font-size:.88rem; line-height:1.5; }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin:24px 0; }
+.three { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:24px 0; }
+.two > div, .three > div { padding:18px; background:#ffffff61; border:1px solid var(--line); }
+.two p, .three p { margin:0; color:#536063; font-size:.89rem; }
+table { width:100%; margin:23px 0; border-collapse:collapse; background:var(--white); font-size:.86rem; }
+th,td { padding:10px 11px; border:1px solid var(--line); text-align:left; vertical-align:top; }
+th { background:#e5efee; color:#24434d; font-size:.72rem; letter-spacing:.05em; text-transform:uppercase; }
+code { padding:.1em .3em; background:#e9e4d9; color:#363d3d; font:.86em ui-monospace,Consolas,monospace; }
+ul,ol.list { padding-left:20px; }
+li { margin:6px 0; }
+.tag { display:inline-block; margin:0 6px 6px 0; padding:3px 9px; background:#e5efee; color:#193e4d; border-radius:2px; font:700 .68rem ui-monospace,Consolas,monospace; letter-spacing:.03em; }
+.tag.green { background:#e2ede8; color:#1d4c3c; }
+.tag.purple { background:#ece7f2; color:#40325a; }
+.tag.gold { background:#f7ecd4; color:#6c381f; }
+.src { margin:10px 0 0; color:var(--muted); font-size:.76rem; }
+.src a { color:#2e5f6e; }
+.page > footer { padding:32px 0 0; color:#6b7472; font-size:.78rem; }
+.page > footer p { margin:0; }
+@media (max-width:850px) { .shell{display:block} nav{position:relative;height:auto;padding:22px 25px;border-right:0;border-bottom:5px solid var(--gold)} nav p,nav footer{display:none} nav h2{display:inline;margin-right:12px}.mark{margin-bottom:14px}nav ol{display:flex;flex-wrap:wrap;gap:0 13px;margin-top:14px}nav li{border:0}nav a{padding:3px 0;font-size:.72rem}nav a::before{width:22px}.page{padding:0 30px 62px}header{padding:56px 0 44px} }
+@media (max-width:610px) { .page{padding:0 18px 48px}section{padding:40px 0}.grid,.two,.three{grid-template-columns:1fr}h1{font-size:2.3rem}th,td{padding:9px;font-size:.8rem} }
+</style>
+</head>
+<body>
+<div class="shell">
+<nav aria-label="Contents">
+<p class="mark">Worked example · Jul 2026</p>
+<h2>The Coke<br>Machine Test</h2>
+<p>One product, one brownfield legacy system, three SDD tools, six step-by-step walkthroughs — so you can see the machinery without spending weeks in each tool.</p>
+<ol>
+<li><a href="#scenario">The scenario, defined once</a></li>
+<li><a href="#sk-green">Spec Kit — Greenfield</a></li>
+<li><a href="#sk-brown">Spec Kit — Brownfield</a></li>
+<li><a href="#os-green">OpenSpec — Greenfield</a></li>
+<li><a href="#os-brown">OpenSpec — Brownfield</a></li>
+<li><a href="#bm-green">BMAD — Greenfield</a></li>
+<li><a href="#bm-brown">BMAD — Brownfield</a></li>
+<li><a href="#compare-steps">Compare: steps &amp; artifacts</a></li>
+<li><a href="#compare-design">Compare: design decisions</a></li>
+<li><a href="#compare-brownfield">Compare: brownfield adoption cost</a></li>
+<li><a href="#verdict">Reading it as market research</a></li>
+</ol>
+<footer>Companion document to <em>sdd-tooling-deep-dive-2026-07.html</em> in this folder. That doc has the sourced critique; this one has the mechanics.</footer>
+</nav>
+
+<main>
+<div class="page">
+<header>
+<p class="eyebrow">Worked example · sources: same primary docs as the deep-dive companion — github.com/github/spec-kit, github.com/Fission-AI/OpenSpec, docs.bmad-method.org, github.com/bmad-code-org/BMAD-METHOD</p>
+<h1>How three SDD tools would actually build (and change) a vending machine.</h1>
+<p class="deck">Same product, same two scenarios, three different tools. This is not a benchmark or a recommendation — it's a literal command-by-command, artifact-by-artifact walkthrough so you can see each tool's actual mechanics and design bets without installing anything or burning a week of trial-and-error. Each tool gets a <strong>greenfield</strong> run (nothing exists yet) and a <strong>brownfield</strong> run (an 8-year-old production system, no AI tooling ever used on it, importing the tool cold).</p>
+<div class="notice"><strong>How to read this.</strong> Every step names the literal command/skill invoked, what file(s) it produces, and — where relevant — flags the friction point independent practitioners have actually hit at that step (cross-referenced to the deep-dive companion document). Commands and file names are accurate as of each project's July 2026 documentation; treat exact flag names as illustrative if you're reading this later.</div>
+</header>
+
+<section id="scenario">
+<p class="chapter">00 / The scenario, defined once</p>
+<h2>One product. Two starting conditions.</h2>
+<p>To keep the comparison honest, both scenarios below are held constant across all three tools — only the tool changes.</p>
+<div class="two">
+<div>
+<h3>Greenfield: "CoolCan" smart vending controller</h3>
+<p>Nothing exists yet. You're building a networked vending machine controller from scratch: 6 product slots, coin/card/contactless payment, a motor-driven dispense mechanism, jam detection with auto-refund, low-stock alerts, an admin restock mode, and telemetry upload to a fleet dashboard. Target runtime: a small Linux board (e.g. Raspberry Pi) talking to a motor-driver board over serial.</p>
+</div>
+<div>
+<h3>Brownfield: "VendCore" fleet system, mature, no AI</h3>
+<p>An 8-year-old, in-production Java/Spring monolith that manages a fleet of physical vending machines over a proprietary serial protocol to embedded firmware. It has its own test suite, its own deploy pipeline, real customers, and a PCI-certified payment gateway module nobody wants touched carelessly. No team member has used an AI coding agent on this codebase before. The task: <strong>add contactless mobile-wallet payment (Apple Pay / Google Pay) alongside the existing coin/card flow</strong>, without breaking certified payment code or the serial protocol.</p>
+</div>
+</div>
+<p>This brownfield task is deliberately picked because it's realistic and unglamorous: it touches a security-sensitive module, has to coexist with an undocumented legacy protocol, and is exactly the kind of "N-to-N+1" feature work that GitHub's own launch post calls out as where SDD is "most powerful" — and exactly the kind of task independent reviewers say most SDD tooling is least battle-tested on.</p>
+</section>
+
+<section id="sk-green" class="sk">
+<p class="chapter">01 / Spec Kit — Greenfield</p>
+<div class="toolhead"><span class="swatch"></span><h2>Building CoolCan from nothing.</h2></div>
+<p><span class="tag">Python CLI · <code>specify</code></span><span class="tag">Named phases, gated</span></p>
+<ol class="steps">
+<li><h3>Install &amp; initialize</h3><p><code>uv tool install specify-cli --from git+https://github.com/github/spec-kit.git@vX.Y.Z</code>, then <code>specify init coolcan --integration claude</code>. Scaffolds <span class="art">.specify/</span> (memory, scripts, templates) and registers <code>/speckit.*</code> slash commands in the chosen agent.</p></li>
+<li><h3>Establish the constitution</h3><p><code>/speckit.constitution</code> — you state non-negotiables: never dispense before payment capture is confirmed; every vend/refund event is logged and auditable; hardware access goes through one abstraction layer, never scattered serial calls; test-first for payment and dispense logic; ≤3 top-level projects (Simplicity Gate). Produces <span class="art">.specify/memory/constitution.md</span>, re-injected into every later phase.</p></li>
+<li><h3>Specify the core feature</h3><p><code>/speckit.specify Build a vending machine controller with 6 slots, coin/card/contactless payment, jam detection with refund, low-stock alerts, admin restock, telemetry upload</code>. Creates branch <span class="art">001-vending-core</span> and <span class="art">specs/001-vending-core/spec.md</span>: user stories, acceptance criteria, and explicit <code>[NEEDS CLARIFICATION]</code> markers — e.g. "what happens if exact change can't be made?" is flagged rather than guessed.</p></li>
+<li><h3>Clarify the gaps</h3><p><code>/speckit.clarify</code> surfaces the flagged ambiguities as targeted, usually multiple-choice questions: exact-change behavior, which contactless providers, offline behavior if network drops mid-telemetry-upload. Answers are folded back into <span class="art">spec.md</span>.</p></li>
+<li><h3>Plan the technical approach</h3><p><code>/speckit.plan Raspberry Pi + Python control loop, serial HAL to motor driver board, Stripe Terminal for card/contactless, SQLite local ledger with cloud sync</code>. Produces <span class="art">plan.md</span>, <span class="art">data-model.md</span>, <span class="art">research.md</span> (HAL library comparisons), <span class="art">contracts/</span> (serial protocol + payment adapter contracts), a <span class="art">quickstart.md</span>. Must clear Phase -1 gates (Simplicity, Anti-Abstraction, Integration-First: contract tests against a hardware simulator) or document a justified exception.</p></li>
+<li><h3>Break down into tasks</h3><p><code>/speckit.tasks</code> reads plan + data model + contracts and produces <span class="art">tasks.md</span>: HAL interface, payment adapter, vend state machine, jam/refund handler, telemetry uploader, admin CLI — ordered, with independent/parallelizable tasks marked <code>[P]</code>.</p></li>
+<li><h3>Cross-check before building</h3><p><code>/speckit.analyze</code> (optional but recommended) checks spec/plan/tasks for drift — e.g. catches that the spec's "auto-refund on jam" requirement has no corresponding task, forcing a fix before implementation starts.</p></li>
+<li><h3>Implement</h3><p><code>/speckit.implement</code> executes the task list against a hardware simulator stub, contract tests first per the constitution's test-first article. No built-in review loop here — the agent runs the whole task list unsupervised until it returns.</p></li>
+<li><h3>Converge after real hardware bring-up</h3><p>Once the physical board is wired up and manual testing surfaces gaps, <code>/speckit.converge</code> assesses the actual codebase against spec/plan/tasks and appends any remaining work as new tasks — repeat implement→converge until done.</p></li>
+</ol>
+<div class="friction"><strong>Where this bites in practice:</strong> the constitution is only as strong as its precision — a rule like "never dispense before payment capture" needs the <em>why</em> spelled out (a documented case exists of an agent violating an unambiguous "no try/catch in handlers" rule because it pattern-matched against its training prior; a bare rule statement wasn't enough to override that). And nothing after <code>/speckit.implement</code> verifies the shipped code still matches <code>spec.md</code> — that's what <code>/speckit.converge</code> and manual review are patching after the fact, not preventing.</div>
+</section>
+
+<section id="sk-brown" class="sk">
+<p class="chapter">02 / Spec Kit — Brownfield</p>
+<div class="toolhead"><span class="swatch"></span><h2>Adding contactless pay to VendCore, cold.</h2></div>
+<p><span class="tag">First-time import into an 8-year-old Java monolith</span></p>
+<ol class="steps">
+<li><h3>Initialize in place</h3><p><code>specify init --here --integration claude</code> run inside the existing VendCore repo. Scaffolds <span class="art">.specify/</span> alongside the existing <code>src/</code>, <code>pom.xml</code>, and test suite — nothing about the existing code is scanned or ingested automatically.</p></li>
+<li><h3>Write a constitution that encodes existing constraints</h3><p><code>/speckit.constitution</code> — but now the principles have to <em>describe the legacy system's real boundaries</em>, not greenfield ideals: "never modify the PCI-certified <code>PaymentGateway</code> class directly — extend via a new adapter," "the serial protocol to firmware is frozen, do not touch <code>SerialLinkV2</code>," "match existing Java/Spring conventions, no framework changes." Getting this right requires a human who already understands VendCore — the tool has no way to infer these constraints from the code itself.</p></li>
+<li><h3>Specify just the new feature</h3><p><code>/speckit.specify Add Apple Pay and Google Pay support alongside existing coin/card payment, preserving all current behavior</code>. Creates <span class="art">specs/047-contactless-wallet-pay/spec.md</span> on a new branch — a feature-scoped spec, not a redescription of how VendCore's payment flow currently works. The existing coin/card behavior is referenced, not restated in full.</p></li>
+<li><h3>Clarify against unknowns in the legacy system</h3><p><code>/speckit.clarify</code> — here the agent's questions increasingly depend on whether it was given real context: fallback behavior if a wallet provider's cert expires, whether contactless taps must go through the same fraud-check path as card, offline degradation. Answering well requires someone to manually paste in or point at the existing <code>PaymentGateway</code> source and protocol docs — Spec Kit doesn't auto-discover this.</p></li>
+<li><h3>Plan against existing architecture</h3><p><code>/speckit.plan</code> — the plan must thread the needle: new <code>WalletPaymentAdapter</code> implementing the existing <code>PaymentGateway</code> interface, contract tests run against the existing hardware/protocol simulator VendCore already has. Phase -1 gates now include justifying why a new adapter class is not "future-proofing" (Anti-Abstraction Gate) given the constitution's "don't touch PCI code directly" rule.</p></li>
+<li><h3>Tasks, analyze, implement</h3><p>Same mechanics as greenfield: <code>/speckit.tasks</code> → <code>/speckit.analyze</code> → <code>/speckit.implement</code>. The task list this time includes integration tasks against real legacy test fixtures, not fresh ones.</p></li>
+<li><h3>Choose (or default into) a spec-persistence model</h3><p>This is the brownfield-specific decision Spec Kit's own docs say it will not make for you: does <span class="art">specs/047-contactless-wallet-pay/</span> stay an immutable historical record next to future feature folders (<strong>flow-forward</strong>), does the team try to fold it into one living <code>spec.md</code> per domain (<strong>living spec</strong> — not the tool's default shape), or does implementation reality get allowed to diverge and get reconciled later (<strong>flow-back</strong>)? Most teams default into flow-back by accident, simply because nobody explicitly chose.</p></li>
+</ol>
+<div class="friction"><strong>Where this bites in practice:</strong> Spec Kit has no delta mechanism — the new spec has to manually reference (not formally diff against) existing behavior, so the research phase is effectively a human-guided reverse-engineering exercise into VendCore's undocumented serial protocol and payment flow. Community additions like <code>/speckit.converge</code> and the third-party <code>spec-kit-sync</code> extension exist specifically because the core workflow didn't originally handle "reconcile spec against a codebase that already existed" well.</div>
+</section>
+
+<section id="os-green" class="os">
+<p class="chapter">03 / OpenSpec — Greenfield</p>
+<div class="toolhead"><span class="swatch"></span><h2>Building CoolCan as a change against nothing.</h2></div>
+<p><span class="tag">Node CLI · <code>openspec</code></span><span class="tag">DAG of artifacts, no forced order</span></p>
+<ol class="steps">
+<li><h3>Install &amp; initialize</h3><p><code>npm install -g @fission-ai/openspec@latest</code>, then <code>openspec init</code> inside the new project. Scaffolds <span class="art">openspec/</span> with an empty <span class="art">specs/</span> (nothing to describe yet) and a <span class="art">config.yaml</span> for project context.</p></li>
+<li><h3>Optional: think it through first</h3><p><code>/opsx:explore</code> — a no-stakes conversation: "I want a vending machine controller, not sure Python vs. Node vs. Rust for the control loop." The agent reads the (empty) repo, discusses trade-offs, produces no artifacts. Purely a thinking pass before committing to anything.</p></li>
+<li><h3>Propose the whole first change</h3><p><code>/opsx:propose vending-machine-core</code> — since there's no baseline, everything is new. In one pass this generates <span class="art">changes/vending-machine-core/proposal.md</span> (why/what), delta specs under <span class="art">changes/vending-machine-core/specs/</span> organized by domain (e.g. <code>inventory/spec.md</code>, <code>payment/spec.md</code>, <code>dispense/spec.md</code>, each entirely <code>## ADDED Requirements</code> with Given/When/Then scenarios), a <span class="art">design.md</span> (technical approach), and <span class="art">tasks.md</span>.</p></li>
+<li><h3>Review and tighten manually</h3><p>Because <code>/opsx:propose</code> front-loads everything in one shot, this is the step that carries the most manual weight: read each delta spec, add missing scenarios (e.g. "jam mid-dispense" wasn't generated automatically), correct any field-mapping the agent guessed wrong. No dedicated multiple-choice clarification pass exists by default here the way Spec Kit has one — <code>/opsx:explore</code> can be re-run against the draft if real ambiguity remains, but it asks denser, more open-ended questions in a batch rather than one at a time.</p></li>
+<li><h3>Apply</h3><p><code>/opsx:apply</code> — the agent works the task checklist sequentially against the delta specs and design doc, checking off tasks as it completes them.</p></li>
+<li><h3>Archive — this is where the baseline is born</h3><p><code>/opsx:archive</code> merges the (all-<code>ADDED</code>) deltas into <span class="art">openspec/specs/inventory/spec.md</span>, <span class="art">.../payment/spec.md</span>, <span class="art">.../dispense/spec.md</span>, and moves the change folder to <span class="art">changes/archive/2026-07-xx-vending-machine-core/</span>. From this point forward, <code>openspec/specs/</code> is a real, permanent, domain-organized description of "what CoolCan does today" — the payoff of the delta model starts compounding on the <em>next</em> change, not this first one.</p></li>
+</ol>
+<div class="friction"><strong>Where this bites in practice:</strong> OpenSpec's own usage notes recommend high-reasoning models for both planning and implementation and explicit context hygiene (clearing context before <code>/opsx:apply</code>) — the tool's lighter ceremony is partly conditional on the operator supplying model quality and discipline it doesn't compensate for on its own.</div>
+</section>
+
+<section id="os-brown" class="os">
+<p class="chapter">04 / OpenSpec — Brownfield</p>
+<div class="toolhead"><span class="swatch"></span><h2>Adding contactless pay to VendCore, cold.</h2></div>
+<p><span class="tag">First-time import into an 8-year-old Java monolith</span></p>
+<ol class="steps">
+<li><h3>Initialize in place</h3><p><code>openspec init</code> inside the existing VendCore repo. This creates <span class="art">openspec/specs/</span> — <strong>empty</strong>. OpenSpec does not automatically reverse-engineer the existing coin/card payment flow or serial protocol into specs on install.</p></li>
+<li><h3>The bootstrap decision: backfill the baseline, or don't</h3><p>This is the real brownfield fork in the road, and it's a team decision OpenSpec's docs don't fully resolve either: either (a) leave <span class="art">specs/</span> empty and let the first few changes' <code>ADDED</code> sections implicitly document existing behavior as they happen to touch it — cheap now, incomplete later — or (b) deliberately spend a pass with the agent reading <code>PaymentGateway</code>, the serial protocol handler, and existing tests to hand-write <span class="art">specs/payment/spec.md</span> and <span class="art">specs/dispense/spec.md</span> describing current coin/card behavior <em>before</em> writing any delta. VendCore's engineers choose (b) for the payment domain specifically, because it's the part a wrong assumption would be most expensive to get wrong.</p></li>
+<li><h3>Populate project context</h3><p><span class="art">openspec/config.yaml</span> gets the same kind of content Spec Kit's constitution would hold: existing Java/Spring conventions, "don't touch PCI code directly," fraud-check requirements — injected into every subsequent prompt, but as advisory context rather than a gated principle.</p></li>
+<li><h3>Propose the change as a delta against the now-real baseline</h3><p><code>/opsx:propose add-contactless-wallet-pay</code> — now this generates a genuine delta: <code>## ADDED Requirements</code> (Apple Pay / Google Pay support), <code>## MODIFIED Requirements</code> (the payment method selection now lists four options instead of two), inside <span class="art">changes/add-contactless-wallet-pay/specs/payment/spec.md</span>. Crucially, the existing coin/card requirements are <em>not</em> restated — only what's changing.</p></li>
+<li><h3>Explore if the legacy constraints are still unclear</h3><p><code>/opsx:explore</code> — used here specifically to interrogate fallback/offline behavior against the existing hardware constraints before committing to <code>/opsx:apply</code>, since getting this wrong touches certified payment code.</p></li>
+<li><h3>Apply against the real codebase</h3><p><code>/opsx:apply</code> — implements against VendCore directly, respecting <code>config.yaml</code> context. Delta scoping means this change and any other in-flight change touching a <em>different</em> requirement in the same file can proceed without file-level collision.</p></li>
+<li><h3>Archive — the baseline compounds</h3><p><code>/opsx:archive</code> merges the delta into <span class="art">openspec/specs/payment/spec.md</span>. The next payment-related change at VendCore now benefits from an accurate baseline — the bootstrap cost from step 2 is paid once and amortizes from here.</p></li>
+</ol>
+<div class="friction"><strong>Where this bites in practice:</strong> the delta model's brownfield advantage is real but conditional on step 2 being done honestly. If a team skips backfilling and lets <span class="art">specs/</span> stay thin, later deltas get proposed against an inaccurate or incomplete baseline — the same "spec now describes fiction" drift problem shared with Spec Kit, just arrived at from the opposite direction (missing baseline instead of stale one).</div>
+</section>
+
+<section id="bm-green" class="bm">
+<p class="chapter">05 / BMAD — Greenfield</p>
+<div class="toolhead"><span class="swatch"></span><h2>Building CoolCan through agent personas and Agile ceremony.</h2></div>
+<p><span class="tag purple">Node CLI · <code>bmad-method</code></span><span class="tag purple">Specialized agents, four phases, scale-adaptive depth</span></p>
+<p>BMAD is a structurally different bet from the other two: instead of one generalist agent moving through phases or a DAG, you invoke distinct <strong>agent personas</strong> (Analyst, PM, Architect, UX-Designer, Developer) for their specialty, and the framework auto-adjusts planning depth to project complexity rather than using one fixed pipeline.</p>
+<ol class="steps">
+<li><h3>Install</h3><p><code>npx bmad-method install</code>, select the BMad Method (BMM) module. Creates <span class="art">_bmad/</span> (agents, workflows, config) and an empty <span class="art">_bmad-output/</span>.</p></li>
+<li><h3>Ask the guide what to do</h3><p><code>bmad-help I want to build a smart vending machine controller from scratch, where do I start?</code> — inspects the (empty) project and recommends a planning depth: given hardware, payments, and fleet telemetry are all involved, it recommends <strong>Full solutioning</strong> rather than jumping straight to Direct/Build.</p></li>
+<li><h3>Phase 1 — Analysis (optional, taken here)</h3><p><code>bmad-brainstorming</code> via the Analyst agent to shape the concept and edge cases (exact-change handling, provider choice for contactless), then <code>bmad-product-brief</code> to harden it into a foundation document.</p></li>
+<li><h3>Phase 2 — Planning</h3><p><code>bmad-prd</code> (Create mode) — a coached discovery interview: payment methods, slot count, jam/refund policy, telemetry cadence, admin restock flow. Produces <span class="art">prd.md</span>, <span class="art">addendum.md</span>, <span class="art">.memlog.md</span>. Since CoolCan has a physical admin interface, the UX-Designer agent runs <code>bmad-ux</code> next.</p></li>
+<li><h3>Phase 3 — Solutioning</h3><p>Architect agent runs <code>bmad-architecture</code>: HAL design, payment adapter boundaries, offline-first sync strategy — output an <span class="art">architecture.md</span> with technical decisions. Then the <strong>PM</strong> agent (not the Architect) runs <code>bmad-create-epics-and-stories</code> — deliberately sequenced <em>after</em> architecture so stories are technically informed (a database or protocol decision directly shapes how work is broken down). Architect then runs <code>bmad-check-implementation-readiness</code> to validate PRD/architecture/epics cohesion before anyone writes code.</p></li>
+<li><h3>Capture project conventions</h3><p><code>bmad-generate-project-context</code> (or written by hand) produces <span class="art">project-context.md</span> — coding conventions, test approach, framework patterns — so every later Build cycle follows the same rules.</p></li>
+<li><h3>Phase 4 — Implementation setup</h3><p>Developer agent runs <code>bmad-sprint-planning</code>, producing <span class="art">sprint-status.yaml</span> tracking every epic and story's state (todo → in-progress → review → done).</p></li>
+<li><h3>The Build cycle, per story</h3><p>For each story (e.g. "2.3 — jam detection with auto-refund"), in a fresh chat: <code>bmad-build</code> clarifies as needed, plans, implements, reviews, and presents the result — moving the story to <code>review</code> in <span class="art">sprint-status.yaml</span>. Optionally follow with <code>bmad-code-review</code>, an independent fresh-context validation pass.</p></li>
+<li><h3>Retrospective</h3><p>After all stories in an epic are done, Developer agent runs <code>bmad-retrospective</code> to capture lessons before the next epic starts.</p></li>
+</ol>
+<div class="friction"><strong>Where this bites in practice:</strong> the persona-and-ceremony model is the deepest of the three — for a project this size (hardware + payments + fleet ops) that ceremony is arguably proportionate, but BMAD's own docs are explicit that "always use fresh chats for each workflow" and warn against skipping straight to <code>bmad-build</code> for work that actually needed architecture first. The framework auto-recommends depth, but a team that ignores the recommendation and always races to <code>bmad-build</code> gets the same "confidently-built-the-wrong-thing" failure mode every lighter-touch tool risks.</div>
+</section>
+
+<section id="bm-brown" class="bm">
+<p class="chapter">06 / BMAD — Brownfield</p>
+<div class="toolhead"><span class="swatch"></span><h2>Adding contactless pay to VendCore, cold.</h2></div>
+<p><span class="tag purple">First-time import into an 8-year-old Java monolith</span></p>
+<ol class="steps">
+<li><h3>Install into the existing repo</h3><p><code>npx bmad-method install</code> run inside VendCore. Same <span class="art">_bmad/</span> / <span class="art">_bmad-output/</span> scaffold as greenfield — again, nothing about the existing code is read yet.</p></li>
+<li><h3>Ask the guide, brownfield-aware</h3><p><code>bmad-help I have an existing Java Spring vending fleet monolith, I want to add Apple Pay and Google Pay support, where do I start?</code> — BMAD's docs specifically anticipate this exact question style for established projects.</p></li>
+<li><h3>Scan the codebase into project context</h3><p><code>bmad-generate-project-context</code> — scans VendCore to identify tech stack/versions, code organization patterns, naming conventions, testing approach, and framework-specific patterns, producing <span class="art">project-context.md</span>. This is reviewed and hand-corrected by an engineer who knows the codebase, since an automated scan can still miss undocumented constraints (e.g. serial-protocol timing quirks).</p></li>
+<li><h3>Deeper documentation pass, because the system is 8 years old</h3><p>For a project this complex and this undocumented, the docs recommend <code>bmad-document-project</code> — a runtime variant that scans the entire project and documents its actual current state (architecture, business rules, intent) into <span class="art">docs/</span>, since the original design rationale was never written down anywhere still accessible.</p></li>
+<li><h3>Decide planning depth for this specific change</h3><p>This is flagged explicitly as a "major change" (touches PCI-sensitive payment code, adds a new external integration) rather than a "clear update," so the team prepares full context rather than jumping straight to <code>bmad-build</code>: <code>bmad-prd</code>, with the PM agent instructed to first read <span class="art">docs/</span> and <span class="art">project-context.md</span> so the new feature integrates with — rather than reinvents — the existing payment flow.</p></li>
+<li><h3>Architecture, explicitly scanning existing code</h3><p>Architect agent runs <code>bmad-architecture</code> with explicit instruction to use the documented files and scan the existing codebase before proposing the new <code>WalletPaymentAdapter</code> boundary — the docs call this out by name as the step where "reinventing the wheel" or misaligned decisions are most likely if skipped.</p></li>
+<li><h3>Epics, stories, readiness check</h3><p>PM agent runs <code>bmad-create-epics-and-stories</code>; Architect runs <code>bmad-check-implementation-readiness</code> to validate the new plan doesn't contradict existing architecture docs.</p></li>
+<li><h3>Sprint planning and the Build loop</h3><p>Developer agent runs <code>bmad-sprint-planning</code>, then the same per-story <code>bmad-build</code> → <code>bmad-code-review</code> loop as greenfield, now running against real legacy tests and the certified payment module's existing contract.</p></li>
+</ol>
+<div class="friction"><strong>Where this bites in practice:</strong> BMAD's brownfield quality is entirely gated by how good <code>project-context.md</code> and <code>docs/</code> turn out to be — if the automated scan or the document-project pass misses a real constraint, the PM and Architect agents can still design something that quietly violates it, structurally the same failure mode as a Spec Kit constitution that states a rule without the reasoning behind it. Unlike OpenSpec, there's no delta-diff mechanic forcing the new work to be expressed only as a change against a known baseline — the correctness burden sits on the quality of the upfront documentation pass.</div>
+</section>
+
+<section id="compare-steps">
+<p class="chapter">07 / Compare: steps &amp; artifacts</p>
+<h2>Counting the ceremony, side by side.</h2>
+<table>
+<tr><th></th><th>Spec Kit</th><th>OpenSpec</th><th>BMAD</th></tr>
+<tr><td>Greenfield: distinct commands/skills run</td><td>7–9 (<code>constitution → specify → clarify → plan → tasks → analyze → implement → converge</code>)</td><td>4–5 (<code>explore → propose → apply → archive</code>, <code>sync</code> as needed)</td><td>10+ across four phases (brainstorm/brief → prd → ux → architecture → epics/stories → readiness → project-context → sprint-planning → build×N → code-review → retrospective)</td></tr>
+<tr><td>Governance / context artifact</td><td><code>constitution.md</code> — gate-enforced, immutable principles</td><td><code>config.yaml</code> — advisory project context</td><td><code>project-context.md</code> + <code>docs/</code> — advisory, scanned from code</td></tr>
+<tr><td>Unit of work</td><td>Numbered feature folder + dedicated branch</td><td>Change folder with delta specs against a persistent baseline</td><td>Epic → story, tracked in <code>sprint-status.yaml</code></td></tr>
+<tr><td>Who does the planning</td><td>One generalist agent, phase by phase</td><td>One generalist agent, artifact by artifact</td><td>Distinct personas (Analyst/PM/Architect/UX/Developer) in sequence</td></tr>
+<tr><td>Built-in independent review step</td><td><code>/speckit.analyze</code> (pre-implementation only)</td><td><code>/opsx:verify</code> (advisory, doesn't block archive)</td><td><code>bmad-code-review</code> (post-implementation, fresh-context, optional but recommended)</td></tr>
+<tr><td>Ceremony scales with...</td><td>Fixed pipeline regardless of change size (community presets can lighten it)</td><td>Whatever you choose to propose — naturally lighter for a small delta</td><td>Auto-detected planning depth (Direct / Product planning / Full solutioning)</td></tr>
+<tr><td>Brownfield-specific step</td><td>None built in for a first import; <code>/speckit.converge</code> reconciles after the fact</td><td>None built in either — team must choose to backfill <code>specs/</code> before proposing deltas</td><td><code>bmad-generate-project-context</code> + <code>bmad-document-project</code> explicitly designed for this moment</td></tr>
+</table>
+</section>
+
+<section id="compare-design">
+<p class="chapter">08 / Compare: design decisions</p>
+<h2>Three different bets about where control should live.</h2>
+<div class="three">
+<div><h3>Spec Kit: control via gates</h3><p>Upfront phase gates and an immutable constitution. Bet: consistency and auditability are worth the ceremony, and a strong-enough written principle will hold the line on quality and safety. Cost: the heaviest artifact volume of the three, and a documented case (EPAM's brownfield report) of an unambiguous constitution rule still being silently violated by model pattern-matching.</p></div>
+<div><h3>OpenSpec: control via diffs</h3><p>A fluid DAG plus delta-scoped changes. Bet: reviewing a small diff against a known baseline catches more real problems, cheaper, than reviewing a full regenerated document. Cost: the baseline is only as good as whoever populated it — nothing forces backfilling undocumented legacy behavior before the delta model's advantage kicks in.</p></div>
+<div><h3>BMAD: control via role separation</h3><p>Distinct expert personas (PM, Architect, Developer, UX) handing off structured artifacts, mirroring real Agile roles, with an automated planning-depth recommendation. Bet: separating "what" (PM), "how" (Architect), and "build" (Developer) concerns, with a coordinator (<code>bmad-help</code>) tracking state, catches the kind of misalignment a single generalist agent glosses over. Cost: the most sequential ceremony of the three, and it inherits whatever gaps exist in the upfront documentation of an existing system, same as the others.</p></div>
+</div>
+<p>A second, orthogonal design axis worth naming: <strong>where the planning happens.</strong> Spec Kit and OpenSpec assume planning happens inside your IDE-integrated coding agent, metered on the same token budget as implementation. BMAD explicitly separates the two with <strong>web bundles</strong> — packaged skill sets installable as a Gemini Gem or a ChatGPT Custom GPT, so the Analysis/Planning/Solutioning phases can run on a flat-rate web subscription instead of metered IDE tokens, with only the finished PRD/architecture artifacts brought into the IDE for the Build phase. Neither Spec Kit nor OpenSpec has an equivalent split-cost-model built in.</p>
+</section>
+
+<section id="compare-brownfield">
+<p class="chapter">09 / Compare: brownfield adoption cost</p>
+<h2>What it actually costs to import each tool into a mature codebase, cold.</h2>
+<table>
+<tr><th>Question</th><th>Spec Kit</th><th>OpenSpec</th><th>BMAD</th></tr>
+<tr><td>Does the tool read your existing code automatically on install?</td><td>No</td><td>No</td><td>Partially — <code>bmad-generate-project-context</code> and <code>bmad-document-project</code> are purpose-built scanning workflows, run as an explicit next step, not automatic on install</td></tr>
+<tr><td>Where does "what the legacy system already does" get captured?</td><td>Manually, inside the new feature's <code>spec.md</code>, by reference — no dedicated artifact for "current system state"</td><td>Manually, as a deliberate backfill into <code>openspec/specs/</code> before the first delta — a team choice, not enforced</td><td>Explicitly, in <code>project-context.md</code> and <code>docs/</code> via a named workflow</td></tr>
+<tr><td>Risk if that capture step is skipped or wrong</td><td>Constitution states a rule the agent still violates (pattern-matches against training prior)</td><td>Deltas get proposed against an inaccurate/incomplete baseline — same drift risk, arrived at from a missing baseline instead of a stale one</td><td>PM/Architect design something that quietly violates an undocumented real constraint</td></tr>
+<tr><td>Structural brownfield primitive</td><td>None (feature-folder model is greenfield-shaped by default; <code>/speckit.converge</code> and community sync extension retrofit reconciliation)</td><td>Delta specs (<code>ADDED</code>/<code>MODIFIED</code>/<code>REMOVED</code>) are first-class and this is the stated design center</td><td>None structurally different from greenfield — same phase pipeline, just fed by a documentation-scan step first</td></tr>
+<tr><td>First-change ceremony tax vs. later changes</td><td>Roughly flat — every feature folder is written from a similar starting cost</td><td>Higher on change #1 (bootstrap the baseline), lower on every change after — cost amortizes</td><td>Higher on the first onboarding (document-project pass), then similar per-story ceremony to greenfield afterward</td></tr>
+</table>
+<div class="call"><strong>The honest shared finding:</strong> none of the three tools makes brownfield adoption free. Every one of them needs a human who already understands the legacy system to either write the guardrails (Spec Kit's constitution), backfill the baseline (OpenSpec's <code>specs/</code>), or validate the scan (BMAD's <code>project-context.md</code>/<code>docs/</code>). The tools differ in <em>where</em> they ask for that human judgment and <em>how visibly</em> they name the step — not in whether it's required.</div>
+</section>
+
+<section id="verdict">
+<p class="chapter">10 / Reading it as market research</p>
+<h2>What to take from this without installing any of them.</h2>
+<ol class="list">
+<li><strong>All three converge on the same shape of artifact chain</strong> — something like intent → plan/design → tasks → code — and all three leave the same problem unsolved: nothing verifies, after implementation, that the code still matches what was specified. That gap is a genuine opportunity, not a solved problem any of these three have claimed to close.</li>
+<li><strong>The real product differentiation is ceremony placement, not ceremony existence.</strong> Spec Kit front-loads it into named, gated phases with an immutable governance file. OpenSpec minimizes it and pays the cost back later as manual reconciliation risk. BMAD spreads it across specialized personas and makes planning depth an explicit, queryable decision (<code>bmad-help</code>) rather than a fixed pipeline.</li>
+<li><strong>Brownfield adoption is a bootstrap problem for all three</strong>, and the tool that names the bootstrap step most explicitly (BMAD's <code>bmad-document-project</code>, OpenSpec's delta-baseline decision) isn't automatically the one that does it best — it's the one that's most honest that a knowledgeable human still has to do the work once.</li>
+<li><strong>Cost model matters as much as workflow model.</strong> BMAD's web-bundle split (cheap flat-rate planning, metered IDE only for Build) is a distinct, underappreciated design decision neither Spec Kit nor OpenSpec has an answer to — worth studying on its own merits regardless of whether BMAD's agent-persona ceremony fits your team.</li>
+<li><strong>For a from-scratch methodology like NullSpec</strong>, the useful takeaway isn't "which of these three to adopt" — it's that a fourth option exists: build the "current system state" capture step (what BMAD calls document-project, what OpenSpec calls backfilling <code>specs/</code>) as a <em>first-class, code-checkable artifact</em> from day one, rather than an optional, human-judgment-dependent bootstrap bolted on after the fact.</li>
+</ol>
+</section>
+
+<footer>
+<p>Companion worked example to <em>sdd-tooling-deep-dive-2026-07.html</em> in this same folder. Command names, file layouts, and phase names reflect each project's own July 2026 documentation (github.com/github/spec-kit, github.com/Fission-AI/OpenSpec, docs.bmad-method.org, github.com/bmad-code-org/BMAD-METHOD); the vending-machine scenario itself is an illustrative synthesis built for this comparison, not drawn from any single published case study. Treat exact command syntax as a snapshot — all three projects ship updates frequently.</p>
+</footer>
+</div>
+</main>
+</div>
+</body>
+</html>

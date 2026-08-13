@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SDD in the Wild — Spec Kit &amp; OpenSpec Deep Dive (Jul 2026)</title>
+<style>
+:root { --paper:#f6f1e7; --ink:#1e292c; --muted:#586566; --line:#d8cebc; --navy:#193e4d; --blue:#e3eef0; --gold:#c89942; --rust:#a34d2c; --green:#2e705e; --white:#fffdf8; }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.62 system-ui,-apple-system,"Segoe UI",sans-serif; }
+.shell { display:grid; grid-template-columns:280px minmax(0,1fr); min-height:100vh; }
+nav { position:sticky; top:0; height:100vh; overflow:auto; padding:30px 23px; color:#eef3ef; background:#203f4d; border-right:6px solid var(--gold); }
+.mark { margin:0 0 23px; color:#f2d081; font:800 .69rem ui-monospace,Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; }
+nav h2 { margin:0 0 8px; color:#fff; font:700 1.18rem/1.15 Georgia,serif; }
+nav p { margin:0 0 22px; color:#bbcbce; font-size:.8rem; }
+nav ol { margin:0; padding:0; list-style:none; counter-reset:toc; }
+nav li { border-top:1px solid #ffffff28; counter-increment:toc; }
+nav a { display:block; padding:8px 0; color:#edf3f1; text-decoration:none; font-size:.79rem; }
+nav a::before { content:counter(toc,decimal-leading-zero); display:inline-block; width:29px; color:#f2c766; font:700 .67rem ui-monospace,Consolas,monospace; }
+nav a:hover { color:#f2c766; }
+nav footer { margin-top:25px; color:#b1c2c4; font-size:.7rem; }
+main { min-width:0; }
+.page { width:min(980px,100%); margin:auto; padding:0 62px 78px; }
+header { padding:80px 0 54px; border-bottom:1px solid var(--line); }
+.eyebrow,.chapter { margin:0 0 13px; color:var(--rust); font:800 .72rem ui-monospace,Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; }
+h1,h2,h3 { color:#18303a; font-family:Georgia,"Times New Roman",serif; }
+h1 { margin:0; max-width:760px; font-size:clamp(2.5rem,5.6vw,4.4rem); line-height:.98; letter-spacing:-.04em; }
+h2 { margin:0 0 16px; font-size:clamp(1.8rem,3vw,2.45rem); line-height:1.08; letter-spacing:-.03em; }
+h3 { margin:0 0 6px; font-size:1.06rem; }
+p { max-width:780px; margin:0 0 17px; }
+.deck { margin:25px 0 0; max-width:740px; color:#3e5053; font:1.12rem/1.62 Georgia,"Times New Roman",serif; }
+section { padding:52px 0; border-bottom:1px solid var(--line); scroll-margin-top:25px; }
+.notice { margin:26px 0 0; padding:18px 20px; background:#faece5; border:1px solid #e8c5b4; border-left:5px solid var(--rust); color:#5b3022; }
+.notice strong { color:#843d23; }
+.call { margin:22px 0; padding:17px 19px; background:#fffaf0; border:1px solid #ddceb4; border-left:5px solid var(--gold); }
+.call strong { color:#6c381f; }
+.quote { margin:22px 0; padding:16px 20px; background:#fff; border:1px solid var(--line); border-left:5px solid var(--navy); font-style:italic; color:#2c4048; }
+.quote cite { display:block; margin-top:8px; font-style:normal; color:var(--muted); font-size:.82rem; }
+.flow { margin:25px 0; padding:17px 19px; overflow:auto; background:var(--blue); border-left:4px solid var(--navy); color:#264350; font:.86rem/1.7 ui-monospace,Consolas,monospace; white-space:pre-wrap; }
+.grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:25px 0; }
+.grid > div { padding:17px 16px; background:#ffffff61; border-top:3px solid var(--navy); }
+.grid > div:nth-child(2) { border-color:var(--gold); }
+.grid > div:nth-child(3) { border-color:var(--green); }
+.grid p { margin:0; color:#536063; font-size:.88rem; line-height:1.5; }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin:24px 0; }
+.two > div { padding:18px; background:#ffffff61; border:1px solid var(--line); }
+.two p { margin:0; color:#536063; font-size:.89rem; }
+table { width:100%; margin:23px 0; border-collapse:collapse; background:var(--white); font-size:.87rem; }
+th,td { padding:10px 11px; border:1px solid var(--line); text-align:left; vertical-align:top; }
+th { background:#e5efee; color:#24434d; font-size:.72rem; letter-spacing:.05em; text-transform:uppercase; }
+code { padding:.1em .3em; background:#e9e4d9; color:#363d3d; font:.86em ui-monospace,Consolas,monospace; }
+ul,ol.list { padding-left:20px; }
+li { margin:6px 0; }
+.tag { display:inline-block; margin:0 6px 6px 0; padding:3px 9px; background:#e5efee; color:#193e4d; border-radius:2px; font:700 .68rem ui-monospace,Consolas,monospace; letter-spacing:.03em; }
+.tag.rust { background:#faece5; color:#843d23; }
+.tag.gold { background:#f7ecd4; color:#6c381f; }
+.src { margin:10px 0 0; color:var(--muted); font-size:.76rem; }
+.src a { color:#2e5f6e; }
+.page > footer { padding:32px 0 0; color:#6b7472; font-size:.78rem; }
+.page > footer p { margin:0; }
+.scorebar { display:flex; align-items:center; gap:10px; margin:4px 0; font-size:.82rem; }
+.scorebar .lbl { width:190px; flex:none; color:#3e5053; }
+.scorebar .bar { flex:1; height:9px; background:#e3ded1; position:relative; }
+.scorebar .bar > i { position:absolute; inset:0; background:var(--navy); display:block; }
+.scorebar .num { width:34px; flex:none; text-align:right; font:700 .78rem ui-monospace,Consolas,monospace; color:#193e4d; }
+@media (max-width:850px) { .shell{display:block} nav{position:relative;height:auto;padding:22px 25px;border-right:0;border-bottom:5px solid var(--gold)} nav p,nav footer{display:none} nav h2{display:inline;margin-right:12px}.mark{margin-bottom:14px}nav ol{display:flex;flex-wrap:wrap;gap:0 13px;margin-top:14px}nav li{border:0}nav a{padding:3px 0;font-size:.72rem}nav a::before{width:22px}.page{padding:0 30px 62px}header{padding:56px 0 44px} }
+@media (max-width:610px) { .page{padding:0 18px 48px}section{padding:43px 0}.grid,.two{grid-template-columns:1fr}h1{font-size:2.4rem}th,td{padding:9px;font-size:.8rem}.scorebar .lbl{width:120px} }
+</style>
+</head>
+<body>
+<div class="shell">
+<nav aria-label="Contents">
+<p class="mark">Research · updated 2026-07-28</p>
+<h2>SDD in<br>the Wild</h2>
+<p>A grounded deep dive into how Spec-Driven Development is actually implemented, argued for, and fought with — GitHub Spec Kit and OpenSpec, as of July 2026.</p>
+<ol>
+<li><a href="#status">Status &amp; method</a></li>
+<li><a href="#concept">The concept of SDD</a></li>
+<li><a href="#speckit">Spec Kit, deep dive</a></li>
+<li><a href="#openspec">OpenSpec, deep dive</a></li>
+<li><a href="#compare">Head-to-head</a></li>
+<li><a href="#claims">The case for SDD</a></li>
+<li><a href="#evidence">What real usage shows</a></li>
+<li><a href="#gotchas">Gotchas &amp; failure modes</a></li>
+<li><a href="#brownfield">Brownfield vs. greenfield</a></li>
+<li><a href="#maintain">Testing, production, drift</a></li>
+<li><a href="#cost">The cost ledger</a></li>
+<li><a href="#synthesis">Synthesis for NullSpec</a></li>
+</ol>
+<footer>Compiled from primary docs, official blogs, and independent field reports current to Jul 2026. Every dated claim is sourced inline.</footer>
+</nav>
+
+<main>
+<div class="page">
+<header>
+<p class="eyebrow">Research brief · sources: github.com/github/spec-kit, github.github.io/spec-kit, github.com/Fission-AI/OpenSpec, openspec.dev, martinfowler.com, and independent field reports (see inline citations)</p>
+<h1>How Spec-Driven Development actually works, in practice, right now.</h1>
+<p class="deck">Not the pitch — the mechanics, the arguments, the receipts. This is a from-scratch investigation of the two dominant open-source SDD toolkits, GitHub's <strong>Spec Kit</strong> and Fission AI's <strong>OpenSpec</strong>: what they claim, how their machinery actually works, what independent practitioners measured when they used them for real, and where both tools visibly strain — on brownfield maintenance, test discipline, spec drift, and cost.</p>
+<div class="notice"><strong>Reading note.</strong> This space moves in weeks, not quarters. Every specific number (stars, token counts, issue counts, version numbers) below is a snapshot from its cited source and will be stale quickly. Treat the <em>mechanisms and failure patterns</em> as the durable finding — the specific stats as a July 2026 point-in-time reference.</div>
+</header>
+
+<section id="status">
+<p class="chapter">01 / Status &amp; method</p>
+<h2>What this document is, and isn't.</h2>
+<p>This is a research artifact for the NullSpec effort, not a tutorial or a purchase recommendation. It exists to answer four questions the project needs grounded answers to before designing anything new:</p>
+<div class="grid">
+<div><h3>What do they actually do?</h3><p>The literal mechanics: commands, file layouts, artifact lifecycles, enforcement points — not the marketing description.</p></div>
+<div><h3>What's the argument?</h3><p>The conceptual case each project makes for why specs-before-code works better than prompting, and what evidence backs that case.</p></div>
+<div><h3>Where does it break?</h3><p>Drift, ceremony, cost, false confidence, brownfield friction — documented by people who actually shipped with these tools, not marketing pages.</p></div>
+<div><h3>What's still unsolved?</h3><p>The open problems neither tool claims to have solved: spec-to-code fidelity verification, mid-implementation course correction, test/production maintenance over time.</p></div>
+</div>
+<p>Method: primary source review of both projects' own documentation and source repositories (current as of their <code>main</code> branch in July 2026), the original GitHub launch post, Martin Fowler's independent October 2025 analysis (with Kiro and Tessl as reference points), and roughly a dozen independent hands-on comparisons, critiques, and community-issue retrospectives published between late 2025 and July 2026. Where sources disagree, both positions are presented with attribution rather than resolved into a single verdict.</p>
+</section>
+
+<section id="concept">
+<p class="chapter">02 / The concept of SDD</p>
+<h2>Before the tools: what "spec-driven" is actually claiming.</h2>
+<p>Spec Kit's own methodology essay frames this as a <strong>power inversion</strong>: for decades code was truth and specs were scaffolding discarded once "real work" began. SDD claims to invert that — specifications become the primary, durable artifact and code becomes their disposable, regenerable expression. <span class="quote-inline">"Code serves specifications... maintaining software means evolving specifications."</span> Debugging becomes fixing a spec that generated wrong code; refactoring becomes restructuring for clarity at the spec layer.<span class="src">— <a href="https://github.com/github/spec-kit/blob/main/spec-driven.md">spec-driven.md</a></span></p>
+<div class="call"><strong>Why now, per GitHub's own argument:</strong> three converging trends — AI can reliably turn natural-language specs into working code; system complexity has outgrown manual alignment; and requirement churn is now the norm rather than the exception, so "pivot" needs to be a normal workflow step, not a rewrite.</div>
+<h3 style="margin-top:28px">The three levels nobody agrees on</h3>
+<p>The most useful independent framing of "what is a spec, really" comes from Thoughtworks' Birgitta Böckeler, who evaluated Kiro, Spec Kit, and Tessl side by side in October 2025 and found the term already <a href="https://martinfowler.com/bliki/SemanticDiffusion.html">semantically diffused</a>. She proposes three implementation levels, and — critically — found that <strong>every tool she tested is spec-first, but not all of them are spec-anchored, and almost none are spec-as-source</strong>:</p>
+<table>
+<tr><th>Level</th><th>What it means</th><th>Who actually does this</th></tr>
+<tr><td><strong>Spec-first</strong></td><td>A spec is written before code, used to drive that one task, then effectively discarded.</td><td>All three tools studied (Kiro, Spec Kit, Tessl); arguably also Spec Kit and OpenSpec in most real usage.</td></tr>
+<tr><td><strong>Spec-anchored</strong></td><td>The spec is kept after the task ships and reused for future maintenance and evolution of that feature.</td><td>Aspired to by Spec Kit's own messaging ("living, executable artifacts"); OpenSpec's <code>specs/</code> directory is explicitly built for this.</td></tr>
+<tr><td><strong>Spec-as-source</strong></td><td>The spec is the only artifact a human edits; code is machine-generated and never hand-touched.</td><td>Only Tessl (private beta) explicitly attempts this, at a near-1:1 spec-to-file granularity, and even there with visible non-determinism across regenerations.</td></tr>
+</table>
+<p>This matters for reading everything that follows: when GitHub says specs become "executable" and "generate" implementation, that is aspirational framing for level 2–3. What ships today, in both Spec Kit and OpenSpec, behaves like level 1 with level-2 ambitions — the tooling does not verify that code still matches spec, and nothing blocks merging code that has silently diverged from it. Böckeler's own read on Spec Kit specifically: <span class="quote-inline">it "creates a branch for every spec... for the lifetime of a change request, not the lifetime of a feature," which "makes me think that spec-kit is still what I would call spec-first only, not spec-anchored over time."</span><span class="src">— <a href="https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html">Böckeler, "Understanding Spec-Driven-Development," martinfowler.com, Oct 2025</a>; also <a href="https://github.com/github/spec-kit/discussions/152">spec-kit discussion #152</a></span></p>
+<h3 style="margin-top:28px">A useful vocabulary distinction</h3>
+<p>Böckeler also separates two kinds of AI-agent context that get conflated: a <strong>memory bank</strong> (project-wide, always-relevant context — <code>AGENTS.md</code>, architecture notes, a constitution) versus a <strong>spec</strong> (relevant only to the specific feature being built or changed). Both tools reviewed here have a memory-bank concept (Spec Kit's <code>constitution.md</code>, OpenSpec's <code>project.md</code>/<code>config.yaml</code>) plus a per-feature spec concept — but they weight the two very differently, which is the crux of the comparison in the next two sections.</p>
+</section>
+
+<section id="speckit">
+<p class="chapter">03 / Spec Kit, deep dive</p>
+<h2>GitHub Spec Kit: constitution, phases, gates.</h2>
+<p><span class="tag">Maintainer: GitHub / Manfred Riem (mnriem)</span><span class="tag">Origin: Den Delimarsky, building on research by John Lam</span><span class="tag">Launched Sept 2, 2025</span><span class="tag gold">~121–124K GitHub stars (Jul 2026)</span><span class="tag">Python CLI via uv/pipx</span></p>
+<p>Spec Kit is a CLI (<code>specify</code>) that scaffolds a structured, phase-gated SDD workflow into whichever coding agent you already use (30+ integrations as of mid-2026: Copilot, Claude Code, Cursor, Codex, Gemini CLI, Windsurf, Kiro, Zed, and more). Everything it produces is committed Markdown living in your repo — no proprietary runtime, no required MCP server, no API key of its own.<span class="src">— <a href="https://github.com/github/spec-kit">github/spec-kit README</a>, <a href="https://github.github.io/spec-kit/">github.github.io/spec-kit</a></span></p>
+<h3 style="margin-top:24px">The workflow</h3>
+<div class="flow">/speckit.constitution → /speckit.specify → [/speckit.clarify] → /speckit.plan
+   → [/speckit.analyze] → /speckit.tasks → /speckit.implement → [/speckit.converge]</div>
+<table>
+<tr><th>Command</th><th>Required?</th><th>What it produces / does</th></tr>
+<tr><td><code>/speckit.constitution</code></td><td>Once per project</td><td>Immutable governing principles at <code>.specify/memory/constitution.md</code> — the project's non-negotiables, re-injected into every later phase.</td></tr>
+<tr><td><code>/speckit.specify</code></td><td>Core</td><td>Creates a new numbered feature branch (<code>NNN-feature-name</code>) and a <code>specs/NNN-feature/spec.md</code>: user stories, acceptance criteria, explicit <code>[NEEDS CLARIFICATION]</code> markers for anything ambiguous.</td></tr>
+<tr><td><code>/speckit.clarify</code></td><td>Optional, recommended</td><td>Surfaces unresolved ambiguity as targeted, usually multiple-choice questions before planning starts.</td></tr>
+<tr><td><code>/speckit.plan</code></td><td>Core</td><td>Technical translation: architecture, stack, data model, API contracts, a quickstart validation guide — subject to the constitution's gates.</td></tr>
+<tr><td><code>/speckit.analyze</code></td><td>Optional, recommended</td><td>Cross-artifact consistency pass across spec/plan/tasks before implementation starts — the step multiple reviewers single out as the most valuable one.</td></tr>
+<tr><td><code>/speckit.tasks</code></td><td>Core</td><td>Ordered, dependency-aware, independently-testable task breakdown; marks safely parallelizable tasks.</td></tr>
+<tr><td><code>/speckit.implement</code></td><td>Core</td><td>Executes tasks against the plan and constitution. No built-in review or verification loop here — the agent is "on its own" until it returns.</td></tr>
+<tr><td><code>/speckit.converge</code></td><td>Optional</td><td>Assesses the codebase against spec/plan/tasks after the fact and appends remaining work as new tasks — added specifically to help close brownfield/iteration gaps.</td></tr>
+</table>
+<h3 style="margin-top:28px">The constitution and the nine articles</h3>
+<p>The single most distinctive mechanism in Spec Kit — and the one every independent reviewer calls out as its best idea — is the constitution: a file the project maintainer writes once, treated as immutable architectural DNA, re-surfaced to the agent on every phase so it can't silently violate it. The original methodology document frames this around nine articles (library-first design, CLI-observability mandate, test-first as strictly non-negotiable, simplicity/anti-abstraction gates capping project count and forbidding future-proofing, integration-first testing preferring real dependencies over mocks), with Articles IV–VI deliberately left as project-defined placeholders rather than GitHub-prescribed rules.<span class="src">— <a href="https://github.com/github/spec-kit/blob/main/spec-driven.md#the-constitutional-foundation-enforcing-architectural-discipline">spec-driven.md, "The Constitutional Foundation"</a></span></p>
+<div class="call"><strong>How the templates constrain the model, concretely:</strong> the spec template forces <code>[NEEDS CLARIFICATION: ...]</code> markers instead of silent guessing; the plan template enforces "Phase -1" pre-implementation gates (Simplicity Gate: ≤3 projects, no future-proofing; Anti-Abstraction Gate: use the framework directly; Integration-First Gate: contracts and contract tests must exist) that the agent must either pass or explicitly justify violating in a "Complexity Tracking" section. This is the mechanism GitHub is betting on to fight LLM over-engineering and speculative feature creep — templates as guardrails, not just formatting.</div>
+<h3 style="margin-top:28px">Spec persistence: three models, deliberately unresolved</h3>
+<p>Spec Kit's docs are explicit that the toolkit does <em>not</em> prescribe what happens to <code>spec.md</code>/<code>plan.md</code>/<code>tasks.md</code> after requirements change — this is left as an open team decision, documented as three named models a project must choose between (and can mix per area):</p>
+<table>
+<tr><th>Model</th><th>Mechanism</th><th>Strength</th><th>Risk</th></tr>
+<tr><td><strong>Flow-forward</strong></td><td>Each feature directory is immutable history; new requirements get a brand-new numbered feature folder.</td><td>Audit trail, clean lineage of decisions over time.</td><td>Duplication; related decisions scattered across many folders; needs naming/linking discipline.</td></tr>
+<tr><td><strong>Living spec</strong></td><td><code>spec.md</code> is the contract; <code>plan.md</code>/<code>tasks.md</code> get regenerated from it whenever the spec changes.</td><td>Spec genuinely stays authoritative; consistency by construction.</td><td>Losing implementation rationale baked into discarded plans/tasks unless deliberately preserved.</td></tr>
+<tr><td><strong>Flow-back</strong></td><td>Any artifact (including code) can be edited first; the team manually reconciles the rest afterward.</td><td>Matches how implementation discoveries actually happen; fastest to iterate.</td><td>Silent divergence — nobody may notice <code>spec.md</code> now describes a system that no longer exists.</td></tr>
+</table>
+<p>This is a genuinely important, under-marketed admission: <strong>Spec Kit does not, out of the box, keep specs and code in sync over the life of a project.</strong> It gives you a repeatable way to produce a first, coherent generation of artifacts — what happens next is a team convention the toolkit explicitly punts on.<span class="src">— <a href="https://github.github.io/spec-kit/concepts/spec-persistence.html">Spec Persistence Models</a>, <a href="https://github.com/github/spec-kit/blob/main/docs/guides/evolving-specs.md">Evolving Specs in Existing Projects</a></span></p>
+<h3 style="margin-top:28px">Extensibility: presets, extensions, bundles</h3>
+<p>Beyond the core, Spec Kit has grown a genuine plugin ecosystem: <strong>presets</strong> override the format of existing templates (compliance-format specs, different terminology, extra security gates) without adding new commands; <strong>extensions</strong> add entirely new commands/phases (Jira sync, V-Model traceability, autonomous "Ralph loop" implementation, drift-reconciliation via community <code>spec-kit-sync</code>); <strong>bundles</strong> package a curated, versioned set of both into a single role-based install (product manager, security researcher, etc.). As of July 2026: 138 community extensions from 70+ authors, 25 presets, 240+ contributors, resolved through a priority stack of project-local overrides → presets → extensions → core.<span class="src">— <a href="https://github.github.io/spec-kit/">github.github.io/spec-kit</a> (accessed Jul 2026)</span></p>
+<h3 style="margin-top:28px">Named development phases</h3>
+<p>Spec Kit explicitly frames itself around three usage modes, worth noting because they set up the brownfield discussion in §9: <strong>0-to-1 / "Greenfield"</strong> (generate from scratch), <strong>Creative Exploration</strong> (parallel implementations from the same spec, exploring different stacks/UX), and <strong>Iterative Enhancement / "Brownfield"</strong> (add features, modernize legacy systems). The docs recommend keeping Spec Kit's own tooling updates separate from feature-artifact evolution in existing projects — see the Evolving Specs guide referenced above.</p>
+</section>
+
+<section id="openspec">
+<p class="chapter">04 / OpenSpec, deep dive</p>
+<h2>OpenSpec: deltas, not documents.</h2>
+<p><span class="tag">Maintainer: Fission AI / TabishB</span><span class="tag gold">~62.9K GitHub stars (Jul 2026)</span><span class="tag">TypeScript CLI via npm</span><span class="tag">Tagline: "fluid not rigid, iterative not waterfall, built for brownfield not just greenfield"</span></p>
+<p>OpenSpec ships as an npm package that installs skills/slash-commands for 30+ agents. Its opening philosophical bet is the mirror image of Spec Kit's: instead of a linear phase pipeline with named gates, it models work as a <strong>DAG of artifacts with no forced order</strong> — "actions, not phases... do any of them anytime."<span class="src">— <a href="https://openspec.dev/">openspec.dev</a>, <a href="https://github.com/Fission-AI/OpenSpec">Fission-AI/OpenSpec README</a></span></p>
+<h3 style="margin-top:24px">The five ideas</h3>
+<ol class="list">
+<li><strong>Specs are the truth.</strong> <code>openspec/specs/</code>, organized by domain (<code>auth/</code>, <code>payments/</code>), each made of testable requirements ("the system SHALL...") plus concrete Given/When/Then scenarios — a single agreed answer to "what does this system do right now?"</li>
+<li><strong>A change is one unit of work.</strong> <code>openspec/changes/&lt;name&gt;/</code> holds a proposal, an optional design doc, a task list, and delta specs — everything about one piece of work in one folder.</li>
+<li><strong>Delta specs describe what's changing, not the whole world.</strong> Inside a change you never rewrite the whole spec — you write <code>## ADDED Requirements</code>, <code>## MODIFIED Requirements</code>, <code>## REMOVED Requirements</code> against the current baseline. This is explicitly "the trick that makes OpenSpec good at editing existing systems, not just green-field ones."</li>
+<li><strong>Artifacts build on each other, but don't gate each other.</strong> <code>proposal → specs → design → tasks → implement</code>, revisitable at any time — "enablers, not gates."</li>
+<li><strong>Archiving folds the change back into the truth.</strong> On <code>/opsx:archive</code>, deltas merge into the main specs and the change folder moves to a dated <code>changes/archive/</code> record.</li>
+</ol>
+<div class="flow">/opsx:explore  (optional, no artifacts — pure discovery/thinking-partner conversation)
+/opsx:propose &lt;change&gt;   → proposal.md + design.md + tasks.md + delta specs/
+/opsx:apply              → agent executes tasks, checking them off
+/opsx:sync                (optional/automatic) → merges deltas into main specs mid-flight
+/opsx:archive             → archives the change, folds deltas into openspec/specs/</div>
+<p>The default profile ships five commands (<code>propose</code>, <code>explore</code>, <code>apply</code>, <code>sync</code>, <code>archive</code>); an expanded profile adds <code>new</code>, <code>continue</code>, <code>ff</code>, <code>verify</code>, <code>bulk-archive</code>, and <code>onboard</code> for teams that want more explicit checkpoints. <code>/opsx:explore</code> is positioned as a "no-stakes thinking partner" — it reads the codebase and proposes options before any artifact exists, aimed squarely at the failure mode of an agent confidently building the wrong thing from a vague prompt.<span class="src">— <a href="https://github.com/Fission-AI/OpenSpec/blob/main/docs/overview.md">Core Concepts at a Glance</a>, <a href="https://github.com/Fission-AI/OpenSpec/blob/main/docs/explore.md">Explore First</a></span></p>
+<h3 style="margin-top:28px">"Enablers, not gates" — the explicit trade-off</h3>
+<p>OpenSpec's own documentation names its own weakness plainly: <span class="quote-inline">"the tradeoff is discipline: because nothing forces you forward, it's on you to keep a change focused rather than letting it sprawl."</span> There is no equivalent of Spec Kit's Phase -1 gates or constitution-driven complexity justification — customization instead happens by forking or writing your own <strong>schema</strong> (a YAML file defining the artifact DAG itself, e.g. dropping <code>design.md</code> or inserting a <code>research</code> artifact before <code>proposal</code>), which is a lower-level, more powerful lever than Spec Kit's presets/extensions but with no prebuilt marketplace to draw from.<span class="src">— <a href="https://github.com/Fission-AI/OpenSpec/blob/main/docs/overview.md">overview.md</a>; schema example via <a href="https://hiddedesmet.com/speckit-vs-openspec">Hidde de Smet, "Spec-Kit vs OpenSpec," Jul 2026</a></span></p>
+<h3 style="margin-top:28px">Stores: the brownfield-at-scale answer</h3>
+<p>OpenSpec's newest (beta, mid-2026) feature targets the problem that shows up once a single-repo delta model meets a real organization: a feature spanning an API server, a web app, and a shared library, owned across teams. <strong>Stores</strong> let planning live in a repo of its own — the same <code>openspec/</code> shape, shared by <code>git push</code> — so a platform team can own specs that product teams reference read-only from their own coding agents, and a plan can be captured before any of the three code repos have caught up. This is OpenSpec's explicit answer to "large codebases, multi-repo planning, customization, and collaboration" — problems it says it is still actively building for, not problems it claims to have solved.<span class="src">— <a href="https://github.com/Fission-AI/OpenSpec/blob/main/docs/stores-beta/user-guide.md">Stores User Guide (beta)</a>, <a href="https://openspec.dev/">openspec.dev "Coming Soon"</a></span></p>
+<h3 style="margin-top:28px">Model &amp; context guidance from the maintainers themselves</h3>
+<p>OpenSpec's own usage notes are unusually candid about two operational realities: <span class="quote-inline">"OpenSpec works best with high-reasoning models. We recommend [frontier-tier reasoning models] for both planning and implementation,"</span> and <span class="quote-inline">"OpenSpec benefits from a clean context window. Clear your context before starting implementation and maintain good context hygiene throughout your session."</span> In other words: the tool's lightness is partly conditional on the operator supplying strong models and disciplined context management — it does not compensate for either on its own.<span class="src">— <a href="https://github.com/Fission-AI/OpenSpec">Fission-AI/OpenSpec README, "Usage Notes"</a></span></p>
+</section>
+
+<section id="compare">
+<p class="chapter">05 / Head-to-head</p>
+<h2>The structural difference that actually matters.</h2>
+<p>Most surface-level comparisons stop at "Python vs. Node" or "seven commands vs. three." The difference that drives almost every downstream trade-off in this document is more specific: <strong>Spec Kit treats each feature as a self-contained, numbered spec directory tied to its own branch; OpenSpec treats <code>specs/</code> as one permanent, domain-organized source of truth that every change patches with an explicit delta.</strong> One is git-branch-shaped. The other is git-diff-shaped.</p>
+<table>
+<tr><th></th><th>Spec Kit</th><th>OpenSpec</th></tr>
+<tr><td>Maintainer / runtime</td><td>GitHub · Python (uv / pipx)</td><td>Fission AI · TypeScript (npm/pnpm/yarn/bun/nix)</td></tr>
+<tr><td>Workflow shape</td><td>Linear named phases with optional gate commands</td><td>Fluid actions on a dependency graph; no forced order</td></tr>
+<tr><td>Unit of work</td><td>Numbered feature directory + dedicated branch</td><td>Change folder with delta specs against a persistent baseline</td></tr>
+<tr><td>Governance primitive</td><td><code>constitution.md</code> — immutable, gate-enforced project principles</td><td><code>project.md</code> / <code>config.yaml</code> context — advisory, no gate mechanism</td></tr>
+<tr><td>Greenfield fit</td><td>Excellent — this is the default assumption</td><td>Good — works, but the tool's own framing says it's not the target</td></tr>
+<tr><td>Brownfield fit</td><td>Workable, with recent additions (<code>/speckit.converge</code>, evolving-specs guide, community sync extension)</td><td>Excellent — delta specs are first-class and this is the stated design center</td></tr>
+<tr><td>Customization</td><td>Extensions + presets + bundles + project overrides; large prebuilt catalog</td><td>Schemas (fork/author the artifact DAG yourself); smaller catalog, more direct lever</td></tr>
+<tr><td>Reported output volume (per feature/change)</td><td>~800 lines (Hashrocket, Augment Code roundups)</td><td>~250 lines (same roundups)</td></tr>
+<tr><td>Built-in quality/review gate before merge</td><td>None (<code>/speckit.analyze</code> is pre-implementation and advisory)</td><td>None (<code>/opsx:verify</code> is advisory; "won't block archive")</td></tr>
+<tr><td>Course correction mid-feature</td><td>Re-run the affected command; regenerates the whole document, no partial diff</td><td>Edit any artifact directly, continue from there; frictionless but unenforced</td></tr>
+<tr><td>Parallel feature isolation</td><td>Strong (5/5 in independent scoring) — one folder + branch per feature by construction</td><td>Strong — deltas scoped to individual requirements avoid file-level collisions</td></tr>
+<tr><td>Upgrade path / customization survival</td><td>Documented history of overwriting customizations on forced refresh</td><td>Cleaner — user content and tool files live in separate directories</td></tr>
+</table>
+<p>Independent testers who built the identical feature twice, once per tool, converge on a consistent shape of result even though their absolute numbers differ: Spec Kit produces more artifacts, asks more explicit one-at-a-time clarifying questions, and costs measurably more in both time and LLM tokens; OpenSpec produces a lighter artifact set, asks fewer but denser (all-at-once) clarifying questions, and is cheaper — at the cost of requiring more manual spec tightening before implementation, and with less guidance once implementation finishes (no <code>quickstart.md</code> equivalent).<span class="src">— <a href="https://medium.com/@raphaellondner/spec-kit-vs-openspec-i-built-the-same-app-twice-to-find-out-0fcdcfa08b46">Raphael Londner, "Spec Kit vs. OpenSpec: I Built the Same App Twice," May 2026</a>; <a href="https://hiddedesmet.com/speckit-vs-openspec">Hidde de Smet, Jul 2026</a></span></p>
+</section>
+
+<section id="claims">
+<p class="chapter">06 / The case for SDD</p>
+<h2>What proponents say — and what they mean by "it works."</h2>
+<p>GitHub's own launch framing is worth reading precisely because it is more measured than the "power inversion" essay it links to. The Product Manager who shipped Spec Kit put the core argument like this: coding agents "excel at pattern recognition but still need unambiguous instructions" — a vague prompt like "add photo sharing" forces the model to silently guess at "potentially thousands of unstated requirements," and some guesses will be wrong, often not discovered until deep into implementation. The claimed fix is not "AI writes better code" but <strong>"the coding agent knows what to build, how to build it, and in what sequence"</strong> because the spec, plan, and tasks made all three explicit in advance.<span class="src">— <a href="https://github.blog/ai-and-ml/generative-ai/spec-driven-development-with-ai-get-started-with-a-new-open-source-toolkit/">Den Delimarsky, GitHub Blog, Sept 2, 2025</a></span></p>
+<div class="two">
+<div><h3>Three scenarios GitHub says it's built for</h3><p><strong>0-to-1 greenfield</strong> (a little upfront spec work beats a generic AI guess); <strong>feature work in existing systems (N-to-N+1)</strong> — explicitly called "where spec-driven development is most powerful," because a spec for the new feature forces clarity on how it interacts with what already exists; and <strong>legacy modernization</strong> — capturing lost business intent in a modern spec so a system can be rebuilt without inheriting technical debt.</p></div>
+<div><h3>The stated destination</h3><p>"We're moving from 'code is the source of truth' to 'intent is the source of truth.'... This isn't because documentation became more important. It's because AI makes specifications executable." GitHub frames Spec Kit explicitly as <strong>an experiment</strong>, not a finished methodology.</p></div>
+</div>
+<p>OpenSpec's pitch is narrower and more pragmatic — it does not claim to be inverting software's power structure, it claims to solve a specific, smaller problem: <span class="quote-inline">"AI coding assistants are powerful but unpredictable when requirements live only in chat history. OpenSpec adds a lightweight spec layer so you agree on what to build before any code is written."</span> Its stated value props are concrete and testable: catch wrong turns while they're still a one-paragraph proposal instead of 400 lines of code; keep the plan and the code in the same repo so it explains itself six months later; make changes reviewable as a tidy package instead of chat-history archaeology; and fit a 50,000-line existing app without documenting the whole thing first.<span class="src">— <a href="https://github.com/Fission-AI/OpenSpec/blob/main/docs/overview.md">"Why this is worth the small overhead," overview.md</a></span></p>
+<div class="call"><strong>What neither project claims:</strong> neither GitHub nor Fission AI publishes a controlled study showing SDD reduces production defects, review time, or delivery time relative to a baseline. Every efficacy claim in both projects' own docs is qualitative and experiential ("this is why it works," "this is what you get") rather than measured. The quantitative comparisons that exist — cited throughout this document — all come from third-party practitioners, not from the maintainers.</div>
+</section>
+
+<section id="evidence">
+<p class="chapter">07 / What real usage shows</p>
+<h2>Independent evidence: costs, timings, and quality scores.</h2>
+<p>The most rigorous public evaluation found is a structured, scored comparison across four workflows (BMAD Full, BMAD Quick, Spec Kit, OpenSpec) run on the identical feature — a medium backend addition to a serverless Python service touching security, auth, and infrastructure-as-code — in Cursor with the same model throughout. Selected results, February 2026:</p>
+<table>
+<tr><th>Category (1–5, 5 best)</th><th>BMAD Full</th><th>BMAD Quick</th><th>Spec Kit</th><th>OpenSpec</th></tr>
+<tr><td>Specification quality</td><td>4</td><td>3</td><td>2</td><td>4</td></tr>
+<tr><td>Workflow visibility ("do I know where I am?")</td><td>5</td><td>5</td><td>2</td><td>4</td></tr>
+<tr><td>Human review checkpoints</td><td>2</td><td>5</td><td>3</td><td>5</td></tr>
+<tr><td>Mid-feature course correction</td><td>5</td><td>3</td><td>2</td><td>4</td></tr>
+<tr><td>Parallel development support</td><td>2</td><td>2</td><td>5</td><td>5</td></tr>
+<tr><td>Project / OSS health</td><td>4</td><td>4</td><td>2</td><td>3</td></tr>
+<tr><td><strong>Overall weighted score</strong></td><td>3.65</td><td>3.74</td><td>2.77</td><td><strong>4.00</strong></td></tr>
+</table>
+<p>Raw time-and-cost breakdown from the same evaluation:</p>
+<table>
+<tr><th></th><th>BMAD Full</th><th>BMAD Quick</th><th>Spec Kit</th><th>OpenSpec</th></tr>
+<tr><td>Planning time</td><td>2 days</td><td>5 hours</td><td>4 hours</td><td>3 hours</td></tr>
+<tr><td>Implementation time</td><td>4 days</td><td>1.5 days</td><td>1 day</td><td>1 day</td></tr>
+<tr><td>Planning cost</td><td>$50</td><td>$30</td><td>$30</td><td>$25</td></tr>
+<tr><td>Implementation cost</td><td>$150</td><td>$55</td><td>$45</td><td>$70</td></tr>
+</table>
+<p>The evaluator's headline finding for Spec Kit specifically: it produces well-structured planning artifacts, but <strong>"the gap was implementation: produced code didn't faithfully map to spec intent"</strong> — a two-out-of-five specification-quality score despite the heaviest planning ceremony of the group. OpenSpec's delta specs, by contrast, "keep each document compact and reviewable," making it "easy to verify implementation against plan." The same report is explicit that this space is moving too fast to trust any snapshot: while testing, Spec Kit shipped an extension-hook feature that didn't work on release, then had it fixed before the write-up was finished.<span class="src">— <a href="https://ranthebuilder.cloud/blog/i-tested-three-spec-driven-ai-tools-here-s-my-honest-take">Itzhak Eretz Kdosha, "I Tested Three Spec-Driven AI Tools," Apr 2026</a></span></p>
+<h3 style="margin-top:28px">Token economics, measured with real telemetry</h3>
+<p>A separate hands-on comparison instrumented actual Claude Code sessions with OpenTelemetry + <code>ccusage</code> while building the identical goal-tracking app twice — once fully through Spec Kit (constitution → specify → clarify → plan → tasks → implement), once through OpenSpec (configure → propose → explore → apply → archive). The measured pattern:</p>
+<div class="two">
+<div><h3>Spec Kit run</h3><p>Constitution ≈0.2M tokens · Specify ≈0.4M · Clarify pushed cumulative to ≈2.2M · Plan +1.4M · Tasks +0.4M · Implement more than doubled the running total to ≈8.4M tokens by completion.</p></div>
+<div><h3>OpenSpec run</h3><p>Propose ≈lighter opening cost · Explore (clarification) added ≈0.7M · Apply and Archive followed — Archive alone added roughly another 1M tokens, for reasons the author found not fully explained by the tool's own behavior.</p></div>
+</div>
+<p>Net finding: <strong>"OpenSpec seems to be around 30% more efficient than Spec Kit"</strong> on total token usage for a comparable feature — but the same author flags that this comes with a real cost on the other side: "I had to go through some significant manual reviews and spec refactoring before I was comfortable launching the implementation," and OpenSpec's batched, open-ended clarification questions were personally harder to answer well than Spec Kit's one-at-a-time, multiple-choice style. His bottom line: <span class="quote-inline">"If your spec is tight and your prompts are unambiguous, OpenSpec gets you there faster and cheaper. If you're still figuring out your requirements or working with a team that needs the audit trail, Spec Kit's structured workflow earns its overhead."</span><span class="src">— <a href="https://medium.com/@raphaellondner/spec-kit-vs-openspec-i-built-the-same-app-twice-to-find-out-0fcdcfa08b46">Raphael Londner, May 2026</a></span></p>
+<h3 style="margin-top:28px">The "ceremony tax," quantified</h3>
+<p>A separate benchmark (Scott Logic, cited across multiple secondary sources) measured Spec Kit at <strong>3.5 hours versus 23 minutes with plain iterative prompting</strong> for the same small feature — roughly a 9x time multiplier. One practitioner's own CSV-import feature produced 2,100 lines of specification for 600 lines of resulting TypeScript, a ratio he flags as "the ratio stops feeling useful somewhere around 3:1."<span class="src">— <a href="https://azanello.com/blog/github-spec-kit-review">azanello.com, "GitHub Spec Kit: A Hands-On Review for 2026," Mar 2026</a>, citing Scott Logic's Nov 2025 benchmark</span></p>
+</section>
+
+<section id="gotchas">
+<p class="chapter">08 / Gotchas &amp; failure modes</p>
+<h2>The problems both projects' own communities keep raising.</h2>
+<h3>"Great specs, no MVP" — the spec-implementation fidelity gap</h3>
+<p>The single most-cited structural critique of Spec Kit, from a widely-discussed community post: <span class="quote-inline">"After several hours work, I have a wonderfully specified app, but the implementation is poor. I should not have to specify that the AI should not use deprecated JS methods for example — that is just assumed."</span> The author catalogued eight distinct structural gaps: no spec-to-debugging workflow (is a bug a spec problem or an implementation problem?), no tracking of bugs against specs, no KPI for spec-vs-implementation fidelity, and — most bluntly — <strong>"the great specs, no MVP trap: elegant specifications that never ship are just expensive documentation."</strong> Four months later, asked if he still used the tool, the author replied he had abandoned it: <span class="quote-inline">"Nothing systematic. Still trying to find something repeatable. Problem with non-deterministic cloud LLMs is that what works well one day doesn't necessarily work as well the next."</span> The critique received community engagement but no structural response from the maintainers as of the most recent retrospective.<span class="src">— <a href="https://github.com/github/spec-kit/discussions/1686">spec-kit discussion #1686</a>, via <a href="https://zread.ai/github/spec-kit/5-issues-and-feedbacks">zread.ai issues retrospective, accessed Jul 2026</a></span></p>
+<h3 style="margin-top:26px">The constitution gets ignored — a documented real case</h3>
+<p>EPAM's published brownfield case study is the clearest concrete example of a governance mechanism failing quietly. Their <code>constitution.md</code> contained an unambiguous rule: "NO try-catch blocks in route handlers — use global middleware." The agent added try-catch blocks in route handlers anyway. The diagnosis: this wasn't a bug in the tool, it was the model pattern-matching against millions of codebases where that's the norm — a one-line prohibition wasn't strong enough to override that prior. <strong>The fix was not a stronger rule, but a rule with a reason</strong>: explaining <em>why</em> (centralized logging, consistent error responses) rather than only stating <em>what not to do</em>. The generalized lesson: a constitution is not a config file — write it as if onboarding a literal-minded junior engineer who has genuinely never seen the codebase, because that's what the agent is.<span class="src">— <a href="https://www.epam.com/insights/ai/blogs/using-spec-kit-for-brownfield-codebase">EPAM, "Using Spec Kit for a Brownfield Codebase"</a>, via <a href="https://dev.to/willtorber/spec-kit-vs-bmad-vs-openspec-choosing-an-sdd-framework-in-2026-d3j">dev.to/willtorber, Apr 2026</a></span></p>
+<h3 style="margin-top:26px">The spec-drift problem — the default behavior, not an edge case</h3>
+<p>Both tools share this failure mode structurally, even though they name it differently. Mid-implementation, an agent hits something the spec didn't anticipate — an API that doesn't behave as documented, a constraint forcing a different approach — and adapts. The code becomes correct; <strong>the spec becomes fiction.</strong> As one widely-cited framing puts it: a stale design doc misleads the next human who happens to read it; a stale spec misleads agents that don't know any better, and they execute a plan that no longer matches reality without flagging anything wrong. Neither tool automates a fix: OpenSpec's <code>/opsx:sync</code> and Spec Kit's community <code>/speckit.reconcile</code> extension both require a human to trigger and review a reconciliation pass — this is overhead most teams skip until specs are badly out of date. One Hacker News practitioner using OpenSpec described abandoning the sync discipline entirely: <span class="quote-inline">"it just keeps drifting and drifting until you have duplication and contradictions across specs... maintaining the main specs is not worth it,"</span> and switched to archiving specs immediately after implementation instead — which discards the living-spec benefit altogether.<span class="src">— synthesis via <a href="https://dev.to/willtorber/spec-kit-vs-bmad-vs-openspec-choosing-an-sdd-framework-in-2026-d3j">dev.to/willtorber, Apr 2026</a>, quoting Amelia Wattenberger (Augment Code) and Hacker News item 47994433</span></p>
+<h3 style="margin-top:26px">False sense of control</h3>
+<p>Böckeler's independent test found that even with extensive templates, checklists, and constitution articles in place, the agent frequently ignored instructions it was explicitly given — in one case treating researched notes about <em>existing</em> code as a new spec to implement, generating duplicate classes. The same agent, in a different run, over-applied a constitution article far more literally than intended. Her conclusion: larger context windows don't guarantee the model actually integrates everything placed in them, and heavy up-front spec design may be fighting the empirically-proven lesson that small iterative steps keep humans in control — "small work packages almost seem counter to the idea of SDD" as currently implemented.<span class="src">— <a href="https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html">Böckeler, Oct 2025</a></span></p>
+<h3 style="margin-top:26px">Structural gaps the Spec Kit community keeps re-requesting</h3>
+<div class="grid">
+<div><h3>No quality gate before merge</h3><p>The workflow ends at <code>/implement</code>. <code>/speckit.analyze</code> runs before implementation, but nothing validates the constitution, spec drift, or unused code after. (Community-requested <code>/speckit.review</code>, tracked as issue #1323, unresolved as of this writing.)</p></div>
+<div><h3>No workflow-state visibility</h3><p>No <code>/speckit.status</code>, no dashboard — users consistently report not knowing where they are in the process. OpenSpec's <code>openspec status</code>/<code>view</code> commands were built specifically to answer this.</p></div>
+<div><h3>Course correction means regenerating whole documents</h3><p>Changing direction mid-feature re-runs the affected command and replaces an already-reviewed document wholesale — no diff of just the changed section.</p></div>
+</div>
+<p>Separately, the project has visibly weathered a maintenance gap: after original creator Den Delimarsky departed GitHub for Anthropic in late 2025, the project saw a period described by one user as "22 PRs opened and exactly zero commits" in a month, and community anxiety threads asking whether the tool was being abandoned. A new lead maintainer stabilized it by early 2026 with a "flurry of activity" — extensions, presets, a governance system — but as of a February 2026 health snapshot, Spec Kit's issue close rate (36.8%) and median PR age (62 days) were notably worse than OpenSpec's or BMAD's, against 210+ open issues. This is offered here as a concrete illustration of a broader risk for anyone standardizing on an externally-maintained SDD toolkit: <strong>bus factor and maintenance velocity are part of the tool's real cost</strong>, not a footnote.<span class="src">— <a href="https://zread.ai/github/spec-kit/5-issues-and-feedbacks">zread.ai, "Issues and Feedbacks," accessed Jul 2026</a>, cross-referenced against <a href="https://ranthebuilder.cloud/blog/i-tested-three-spec-driven-ai-tools-here-s-my-honest-take">ranthebuilder.cloud, Apr 2026</a> project-health table</span></p>
+<h3 style="margin-top:26px">OpenSpec's own weaknesses, named by its users</h3>
+<p>The dominant complaint mirrors the drift problem above, plus: the full proposal → design → tasks cycle is overkill for a bug fix or a copy tweak ("performing surgery with a forklift" for small changes); no multi-agent orchestration (a single agent runs the whole flow); no enterprise features yet outside the beta Stores product (no SSO/SCIM, limited multi-repo support pre-Stores); and its behavioral vocabulary (Given/When/Then scenarios) is optional and its <code>validate</code>/<code>verify</code> commands check structure only — <code>verify</code> is explicitly advisory and "won't block archive." <strong>Neither tool has a mandatory quality gate, and neither verifies that the generated code actually behaves as specified</strong> — this is a shared, unresolved gap across both projects, not a point of differentiation.<span class="src">— <a href="https://codemyspec.com/blog/openspec-vs-spec-kit">codemyspec.com, "OpenSpec vs Spec Kit," Jun 2026</a></span></p>
+</section>
+
+<section id="brownfield">
+<p class="chapter">09 / Brownfield vs. greenfield</p>
+<h2>Iterating on what exists is where the tools diverge hardest.</h2>
+<p>Both projects now explicitly claim brownfield support, but they reach for different primitives, and independent testers consistently find one is a better structural fit than the other for the majority of real engineering work — which is maintenance and incremental feature addition, not new-application creation.</p>
+<div class="two">
+<div><h3>Spec Kit's brownfield story</h3><p>Each new feature gets its own numbered spec folder and branch — the original auth spec, say, is never rewritten, a parallel <code>003-add-2fa</code> folder sits alongside it. This preserves full history but means the tool "doesn't maintain a domain-by-domain source of truth in the same way OpenSpec does" — there is no single place describing "how auth currently works" without reading multiple chronological feature folders. The <code>/speckit.converge</code> command and community <code>spec-kit-sync</code> extension were both added specifically to help reconcile drifted/unspecced brownfield code after the fact, which is itself evidence the core workflow didn't originally cover this well.</p></div>
+<div><h3>OpenSpec's brownfield story</h3><p>Delta specs are the native unit: <code>openspec/changes/add-2fa/specs/auth/spec.md</code> states only <code>## ADDED</code>/<code>## MODIFIED</code>/<code>## REMOVED</code> requirements against the existing baseline in <code>openspec/specs/auth/spec.md</code>. You never restate an entire authentication system to touch one part of it. On archive, the delta merges and the next change builds on the updated baseline — "git-like: specs are the main branch, changes are feature branches with explicit diffs."</p></div>
+</div>
+<p>One tester's counterpoint is worth preserving precisely because it complicates the tidy narrative: building a brand-new app, he found OpenSpec "worked quite well" despite the maintainers' own framing that it's optimized for brownfield — "I'm not quite sure why OpenSpec maintainers frame it that way." Read alongside the structural comparisons above, the honest synthesis is: <strong>OpenSpec's delta mechanism is a strict brownfield advantage</strong> (less to write, less to review, no restated context), <strong>but it is not a strict greenfield disadvantage</strong> — a new project simply has everything marked <code>ADDED</code>, and the format still works.<span class="src">— <a href="https://medium.com/@raphaellondner/spec-kit-vs-openspec-i-built-the-same-app-twice-to-find-out-0fcdcfa08b46">Londner, May 2026</a></span></p>
+<h3 style="margin-top:26px">Spec Kit's own explicit spec-persistence choice matters here</h3>
+<p>Recall §3's three persistence models. A team running Spec Kit in flow-forward mode on a mature, multi-year codebase accumulates dozens of historical feature folders with no single reconciled "what does this system do today" view — exactly the gap OpenSpec's permanent domain-organized <code>specs/</code> tree is built to avoid. A team choosing living-spec mode instead gets that reconciled view, but must accept discarding (or manually preserving) implementation rationale from superseded plans on every change. Spec Kit's docs are honest that this choice is unresolved by default and left to the team — which in practice means many teams never explicitly choose, and drift into flow-back by accident.</p>
+</section>
+
+<section id="maintain">
+<p class="chapter">10 / Testing, production, drift</p>
+<h2>What happens after the first green build — maintaining test discipline and production trust over time.</h2>
+<h3>Where test discipline is actually enforced</h3>
+<p>Spec Kit's constitution is the only mechanism in either tool with teeth here, and even it is convention-enforced by an LLM re-reading a Markdown file, not code-enforced. Article III ("Test-First Imperative") is framed as strictly non-negotiable: tests written and user-approved and confirmed failing (red) before any implementation code exists. Article IX ("Integration-First Testing") prefers real databases and real service instances over mocks, with contract tests mandatory before implementation. The implementation-plan template operationalizes this as literal file-creation ordering: contracts → contract tests → integration tests → e2e tests → unit tests → source files, and a Phase -1 gate checklist ("Contracts defined? Contract tests written?") the agent must pass or document an exception for.</p>
+<p>OpenSpec has no equivalent named articles. Its delta-spec scenarios (Given/When/Then) are the closest analogue to acceptance criteria, but they are <strong>optional per requirement</strong>, and its <code>/opsx:verify</code> step is explicitly advisory — the docs state plainly that a change can be archived without verification passing. This is a real, named asymmetry: if a project needs enforced test-first discipline as policy (not just as good practice the agent happens to follow), Spec Kit's constitution mechanism is the only one of the two tools built to carry that enforcement, however imperfectly it holds up (see the EPAM try-catch example in §8).</p>
+<h3 style="margin-top:26px">The unresolved core problem: nothing verifies spec ↔ code fidelity</h3>
+<p>This is the single clearest point of consensus across every independent source reviewed for this document, official and unofficial: <strong>neither tool closes the loop between "the spec says X" and "the running code actually does X."</strong> Spec Kit's <code>/speckit.analyze</code> checks cross-artifact consistency <em>before</em> implementation — it cannot and does not check the resulting code afterward. OpenSpec's <code>verify</code> doesn't block archiving. The community's own proposed fix for Spec Kit — a "Spec Reliability Engineering" discipline, a sibling to Site Reliability Engineering, with its own KPI for spec-vs-implementation fidelity — remains a discussion thread, not a shipped feature, as of mid-2026. One vendor building specifically into this gap (CodeMySpec) frames it directly: "In both [Spec Kit and OpenSpec], the spec governs the code by convention, not by enforcement, and nothing closes the loop between spec and running software" — offered here not as an endorsement of that vendor, but because it is the sharpest available statement of the gap.<span class="src">— <a href="https://codemyspec.com/blog/openspec-vs-spec-kit">codemyspec.com, Jun 2026</a>; <a href="https://zread.ai/github/spec-kit/5-issues-and-feedbacks">zread.ai</a></span></p>
+<h3 style="margin-top:26px">Emerging attempts at closing the loop</h3>
+<p>The most architecturally interesting response found in this research is not from either tool covered here, but from an adjacent product (Augment Intent, desktop beta) built around "living specs" that update themselves bidirectionally as agents work — a coordinator/specialist/verifier multi-agent architecture running in parallel on isolated git worktrees, all sharing one evolving spec. If bidirectional sync holds up reliably at scale, it would remove the manual reconciliation step that both Spec Kit and OpenSpec currently require. As of this writing it is beta, with limited independent production validation — worth tracking as a signal of where the field is heading, not yet evidence that the problem is solved anywhere.<span class="src">— <a href="https://dev.to/willtorber/spec-kit-vs-bmad-vs-openspec-choosing-an-sdd-framework-in-2026-d3j">dev.to/willtorber, Apr 2026</a></span></p>
+<h3 style="margin-top:26px">Practical mistakes that specifically sink production trust</h3>
+<div class="grid">
+<div><h3>SDD-as-waterfall relapse</h3><p>A frozen 50-page spec written before implementation begins is BDUF (big design up front) with Markdown, not SDD. Specs are meant to change <em>during</em> implementation; treating the phase pipeline as sequential-and-final is the most cited misuse of Spec Kit specifically.</p></div>
+<div><h3>The happy-path-only spec</h3><p>Thorough on the main flow, silent on malformed input, downstream 500s, or session expiry mid-request. The agent implements exactly what's specified — nothing more — and the gap surfaces as a first-day production bug.</p></div>
+<div><h3>Green tests, wrong behavior</h3><p>Every acceptance criterion in the spec passes, but the acceptance criteria were a proxy for intent, not intent itself. Explicit "why this matters" and "non-goals" sections in the spec are the cited mitigation.</p></div>
+</div>
+</section>
+
+<section id="cost">
+<p class="chapter">11 / The cost ledger</p>
+<h2>Structure is not free — six named taxes, and when they're worth paying.</h2>
+<p>The most disciplined treatment of SDD's actual overhead found in this research is a bank-training-room framing that resists both extremes (pure vibe-coding and full-ceremony-everywhere): <span class="quote-inline">"structure is not free. If you apply full process to every task, you can replace code debt with delivery debt."</span> Six hidden cost centers are named, each with a concrete warning signal to detect it in the wild:</p>
+<table>
+<tr><th>Tax</th><th>What it is</th><th>Warning signal</th></tr>
+<tr><td>Planning tax</td><td>More structure means more up-front writing and alignment before code starts.</td><td>Good for ambiguous/cross-team work; wasteful for a known fix in one bounded component.</td></tr>
+<tr><td>Context maintenance tax</td><td>Spec, plan, tasks, and code drift apart unless someone actively reconciles them (see §10).</td><td>People start asking "which file is actually the source of truth?"</td></tr>
+<tr><td>Review bottleneck tax</td><td>Moving review earlier is usually good, but it queues work behind the same few senior reviewers.</td><td>Work spends more time waiting for spec approval than it spends being implemented.</td></tr>
+<tr><td>False precision tax</td><td>Detailed plans create fake certainty; teams optimize for finishing <code>tasks.md</code> instead of correctness.</td><td>"We know this isn't the best path anymore, but it's in tasks.md."</td></tr>
+<tr><td>Tooling friction tax</td><td>Workflow quality depends on tool quality; a brittle flow turns process into pure admin work.</td><td>Engineers spend time fixing the process instead of delivering.</td></tr>
+<tr><td>Morale tax</td><td>Heavyweight ceremony on every change causes either silent bypass or mechanical, disengaged compliance.</td><td>"Process compliance" rises while confidence in outcomes drops.</td></tr>
+</table>
+<p>The same source proposes a simple triage that maps cleanly onto both tools' own self-descriptions — <strong>Full Spec</strong> (high-risk, cross-team, security-critical — Spec Kit's constitution-and-gates model fits naturally), <strong>Light Spec</strong> (medium-risk feature work — a short problem/scope/success/risks/validation note, which is close to what OpenSpec's lighter delta-proposal model already produces), and <strong>No Spec</strong> (low-risk, reversible changes — ticket, PR, tests, nothing else). A useful health check for whether a team's process is calibrated correctly: if "time to first commit" keeps rising while escaped defects stay flat, the team is over-paying process cost for no quality benefit.<span class="src">— <a href="https://hiddedesmet.com/the-hidden-costs-of-spec-driven-development">Hidde de Smet, "The hidden costs of spec-driven development," Jul 2026</a></span></p>
+<div class="call"><strong>Where full-weight SDD still clearly wins, per the same analysis:</strong> cross-team features (shared contract avoids integration surprises), security-sensitive changes (explicit constraints, review gates), long-lived product areas (durable context for future maintainers — human or AI), multi-file AI-generated work (tighter control of scope and architecture), and compliance-heavy environments (a clear audit trail and decision history the change board can actually review).</div>
+</section>
+
+<section id="synthesis">
+<p class="chapter">12 / Synthesis for NullSpec</p>
+<h2>What this means for a critical-systems spec methodology.</h2>
+<p>Nine load-bearing findings worth carrying forward, stated as plainly as the evidence supports:</p>
+<ol class="list">
+<li><strong>The "power inversion" claim is aspirational, not delivered.</strong> Every tool studied — including both covered here — is spec-first in practice; none is reliably spec-anchored over a project's whole life without deliberate team discipline Spec Kit itself declines to prescribe, and only a private-beta third party (Tessl) even attempts spec-as-source, with visible non-determinism when it does.</li>
+<li><strong>Governance mechanisms (constitutions, principles) are advisory, not enforced, and can be silently overridden by model priors.</strong> The EPAM try-catch case is the clearest evidence that a correctly-written, unambiguous rule is not sufficient — the rule needs its reasoning stated, and even then nothing code-level blocks a violation from merging.</li>
+<li><strong>Nothing in either mainstream tool verifies spec-to-code fidelity after implementation.</strong> This is the single biggest, most consistently named gap across every source in this research — official and independent alike — and is exactly the kind of problem NullSpec's emphasis on structured, code-checkable validation (rather than model self-report) is positioned to address.</li>
+<li><strong>Spec drift during implementation is the default outcome, not an edge case.</strong> Both tools require a human-triggered, human-reviewed reconciliation step; both are routinely abandoned by real teams once specs and code have drifted "too far to be worth reconciling."</li>
+<li><strong>Brownfield-vs-greenfield is a real architectural fork, not a marketing distinction.</strong> Delta-based change description (OpenSpec's model) is structurally cheaper to review and less prone to hallucinated re-specification of existing behavior than full-document regeneration (Spec Kit's default model) — this is measured, not just claimed, in independent token/line-count comparisons.</li>
+<li><strong>Cost scales with ceremony, and ceremony does not reliably scale with risk unless a team imposes that mapping itself.</strong> Neither tool auto-detects "this change is trivial, skip the gates" — the six-tax framework and full/light/no-spec triage in §11 is a proposed discipline layered <em>on top of</em> either tool, not a feature either ships.</li>
+<li><strong>The two tools encode genuinely different bets about where control should live</strong: Spec Kit bets on upfront phase gates and an immutable constitution (more structure, more artifacts, slower, more auditable); OpenSpec bets on a fluid DAG and delta-scoped diffs (less structure, fewer artifacts, faster, less enforced). Neither bet is "solved" — both have documented, named failure modes in production use.</li>
+<li><strong>Maintainer health and bus factor are part of the real cost of adopting either tool.</strong> Spec Kit visibly weathered a maintainer-departure gap with a measurable dip in issue responsiveness; OpenSpec is, as of the most recent independent health snapshot cited here, effectively a single-maintainer project. Standardizing on either as an external dependency carries that risk, not just a technical one.</li>
+<li><strong>The state of the art everyone agrees is missing: an enforced, code-checkable link between specification and shipped behavior</strong> — not a Markdown convention, not an LLM self-review step, but something closer to a compiled contract with an automated proof obligation. This is the precise gap the emerging "living spec" / bidirectional-sync products are chasing, unproven at production scale as of this writing, and it is the gap NullSpec's structured-validation-over-inference thesis is aimed squarely at.</li>
+</ol>
+<div class="notice"><strong>Open questions this research did not resolve</strong>, worth flagging honestly rather than glossing over: (a) no source reviewed here quantifies long-run maintenance cost — every comparison measures a single feature build, not a multi-year codebase under both tools; (b) no source separates "the tool helped" from "writing any spec at all would have helped," so the marginal value of the specific toolchain versus the practice of spec-writing itself is not cleanly isolated anywhere in the literature; (c) the enterprise/regulated-environment claims from both projects (constitution-as-compliance, Stores-as-multi-repo-governance) are both new enough (OpenSpec Stores is beta; Spec Kit's enterprise platform requests are still open issues as of #275) that neither has real-world evidence behind the claim yet.</div>
+</section>
+
+<footer>
+<p>Compiled July 2026 from primary project documentation (github.com/github/spec-kit, github.github.io/spec-kit, github.com/Fission-AI/OpenSpec, openspec.dev), the original GitHub launch post, Martin Fowler's company blog (martinfowler.com), and roughly a dozen independent hands-on reviews, comparisons, and community-issue retrospectives published between September 2025 and July 2026. All external claims are attributed inline at point of use. This is a living research artifact for the NullSpec project — treat specific figures as time-stamped snapshots, and the structural findings in §12 as the durable takeaway.</p>
+</footer>
+</div>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,109 @@
+# @spec — Define stage artifact.
+
+spec:
+  id: "shortener.core.Shortener"
+  version: "0.1.0"
+  namespace: "shortener.core"
+  owner: "example"
+  description: |
+    Shortens an http/https URL into a short code, and resolves a short code
+    back to the original URL. Pure logic + an injected CodeStore — no
+    transport, no framework, no persistence backend of its own.
+    Must ALWAYS produce a code that round-trips to the exact input URL.
+    Must NEVER shorten or resolve a non-http/https URL.
+    Must NEVER return a resolved URL for a code that was not produced by
+    this Shortener (or that has no store entry).
+
+interface:
+  inputs:
+    - name: url
+      type: str
+      required: true
+      note: "shorten(url) — the long URL to shorten"
+    - name: code
+      type: str
+      required: true
+      note: "resolve(code) — the short code to resolve"
+  outputs:
+    - name: short_code
+      type: str
+    - name: resolved_url
+      type: str
+
+dependencies:
+  - spec: "shortener.core.CodeStore"
+    version: ">=0.1.0"
+
+assertions:
+  - id: "SHORT.GWT.happy-path-roundtrip"
+    type: GIVEN_WHEN_THEN
+    given: "a valid http(s) URL"
+    when: "shorten(url) is called, then resolve(code) is called on the result"
+    then: "resolve(code) returns exactly the original url"
+
+  - id: "SHORT.GWT.same-url-shortened-twice"
+    type: GIVEN_WHEN_THEN
+    given: "a URL that was already shortened once, producing code_a"
+    when: "shorten(url) is called again with the identical url"
+    then: "either returns code_a again, or a new code that also resolves to url — never an error"
+    open_question: "which of the two behaviors is actually wanted is undecided — see QUESTIONS.md"
+
+  - id: "SHORT.GWT.code-format"
+    type: GIVEN_WHEN_THEN
+    given: "any valid http(s) url"
+    when: "shorten(url) is called"
+    then: "returns a code exactly 7 characters long, matching [A-Za-z0-9]{7}"
+
+  - id: "SHORT.GWT.collision-triggers-retry"
+    type: GIVEN_WHEN_THEN
+    given: "a code generator that would produce a code already bound (via CodeStore) to a different URL"
+    when: "shorten(url) is called"
+    then: "a different, unused code is generated and used instead — collision is never surfaced as an error, and the existing mapping is never overwritten"
+    open_question: "no bound on retry attempts is defined — see QUESTIONS.md"
+
+  - id: "SHORT.GWT.normalizes-surrounding-whitespace"
+    type: GIVEN_WHEN_THEN
+    given: "a url with leading and/or trailing whitespace, otherwise valid"
+    when: "shorten(url) is called"
+    then: "whitespace is stripped before validation and storage; the stripped url is what resolve() later returns"
+    note: "added after-the-fact — this was decided while writing src/, which is backwards. See JOURNAL.md Generate section."
+
+  - id: "SHORT.GWT.resolve-unknown-code"
+    type: GIVEN_WHEN_THEN
+    given: "a code that was never produced by shorten()"
+    when: "resolve(code) is called"
+    then: "raises NotFoundError — never returns None silently, never returns an empty string"
+
+  - id: "SHORT.INV.every-issued-code-resolves"
+    type: INVARIANT
+    condition: "for any url accepted by shorten(), the returned code immediately resolves back to that exact url"
+
+  - id: "SHORT.BND.input-edge-cases"
+    type: BOUNDARY
+    cases:
+      - "empty string url → raises ValidationError before touching the store"
+      - "url with no scheme (e.g. 'example.com/page') → raises ValidationError"
+      - "url longer than 2048 characters → raises ValidationError"
+      - "code with characters outside [A-Za-z0-9] passed to resolve() → raises ValidationError, not NotFoundError"
+
+  - id: "SHORT.NEVER.non-http-scheme-accepted"
+    type: NEVER
+    condition: "shorten() accepts or resolve() serves a URL whose scheme is not exactly 'http' or 'https'"
+    severity: SECURITY_CRITICAL
+
+  - id: "SHORT.ADV.scheme-bypass-attempts"
+    type: ADVERSARIAL
+    cases:
+      - "'javascript:alert(1)' → rejected as ValidationError, never stored"
+      - "'  http://evil.example/x' (leading whitespace) → either normalized and accepted as http, or rejected — never silently treated as a different scheme"
+      - "'HTTP://Example.com' (mixed case scheme) → accepted, scheme check is case-insensitive"
+      - "'data:text/html,<script>alert(1)</script>' → rejected as ValidationError, never stored"
+      - "'http:///evil' (malformed authority) → rejected as ValidationError or safely handled, never raises an unhandled exception"
+
+security:
+  - "Only http/https schemes may ever be accepted or served, checked before any store interaction."
+
+regeneration:
+  trigger: "spec version change OR shortener.core.CodeStore version change"
+  policy: "DELETE implementation, regenerate from scratch"
+  test_first: true

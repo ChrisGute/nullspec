@@ -1,0 +1,228 @@
+test_SHORT_BND_empty_url (test_shortener.TestShortenerBoundaries.test_SHORT_BND_empty_url) ... ERROR
+test_SHORT_BND_no_scheme (test_shortener.TestShortenerBoundaries.test_SHORT_BND_no_scheme) ... ERROR
+test_SHORT_BND_resolve_invalid_code_chars (test_shortener.TestShortenerBoundaries.test_SHORT_BND_resolve_invalid_code_chars) ... ERROR
+test_SHORT_BND_url_too_long (test_shortener.TestShortenerBoundaries.test_SHORT_BND_url_too_long) ... ERROR
+test_SHORT_GWT_collision_triggers_retry (test_shortener.TestShortenerCollision.test_SHORT_GWT_collision_triggers_retry) ... ERROR
+test_SHORT_GWT_code_format (test_shortener.TestShortenerHappyPath.test_SHORT_GWT_code_format) ... ERROR
+test_SHORT_GWT_happy_path_roundtrip (test_shortener.TestShortenerHappyPath.test_SHORT_GWT_happy_path_roundtrip) ... ERROR
+test_SHORT_GWT_resolve_unknown_code (test_shortener.TestShortenerHappyPath.test_SHORT_GWT_resolve_unknown_code) ... ERROR
+test_SHORT_GWT_same_url_shortened_twice (test_shortener.TestShortenerHappyPath.test_SHORT_GWT_same_url_shortened_twice) ... ERROR
+test_SHORT_INV_every_issued_code_resolves (test_shortener.TestShortenerHappyPath.test_SHORT_INV_every_issued_code_resolves) ... ERROR
+test_SHORT_ADV_data_scheme_rejected (test_shortener.TestShortenerNeverAndAdversarial.test_SHORT_ADV_data_scheme_rejected) ... ERROR
+test_SHORT_ADV_javascript_scheme_rejected (test_shortener.TestShortenerNeverAndAdversarial.test_SHORT_ADV_javascript_scheme_rejected) ... ERROR
+test_SHORT_ADV_leading_whitespace_not_silently_reclassified (test_shortener.TestShortenerNeverAndAdversarial.test_SHORT_ADV_leading_whitespace_not_silently_reclassified) ... ERROR
+test_SHORT_ADV_malformed_authority_handled_safely (test_shortener.TestShortenerNeverAndAdversarial.test_SHORT_ADV_malformed_authority_handled_safely) ... ERROR
+test_SHORT_ADV_mixed_case_scheme_accepted (test_shortener.TestShortenerNeverAndAdversarial.test_SHORT_ADV_mixed_case_scheme_accepted) ... ERROR
+test_STORE_GWT_get_unknown_code_returns_none (test_store.TestCodeStore.test_STORE_GWT_get_unknown_code_returns_none) ... ERROR
+test_STORE_GWT_set_existing_code_returns_false (test_store.TestCodeStore.test_STORE_GWT_set_existing_code_returns_false) ... ERROR
+test_STORE_GWT_set_then_get_returns_same_url (test_store.TestCodeStore.test_STORE_GWT_set_then_get_returns_same_url) ... ERROR
+test_STORE_NEVER_silent_overwrite_on_collision (test_store.TestCodeStore.test_STORE_NEVER_silent_overwrite_on_collision)
+SECURITY_CRITICAL ... ERROR
+
+======================================================================
+ERROR: test_SHORT_BND_empty_url (test_shortener.TestShortenerBoundaries.test_SHORT_BND_empty_url)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/test_shortener.py", line 60, in test_SHORT_BND_empty_url
+    self.shortener.shorten("")
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/../src/shortener_core.py", line 17, in shorten
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_SHORT_BND_no_scheme (test_shortener.TestShortenerBoundaries.test_SHORT_BND_no_scheme)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/test_shortener.py", line 64, in test_SHORT_BND_no_scheme
+    self.shortener.shorten("example.com/page")
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/../src/shortener_core.py", line 17, in shorten
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_SHORT_BND_resolve_invalid_code_chars (test_shortener.TestShortenerBoundaries.test_SHORT_BND_resolve_invalid_code_chars)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/test_shortener.py", line 73, in test_SHORT_BND_resolve_invalid_code_chars
+    self.shortener.resolve("has-dashes")
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/../src/shortener_core.py", line 20, in resolve
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_SHORT_BND_url_too_long (test_shortener.TestShortenerBoundaries.test_SHORT_BND_url_too_long)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/test_shortener.py", line 69, in test_SHORT_BND_url_too_long
+    self.shortener.shorten(long_url)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/../src/shortener_core.py", line 17, in shorten
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_SHORT_GWT_collision_triggers_retry (test_shortener.TestShortenerCollision.test_SHORT_GWT_collision_triggers_retry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/test_shortener.py", line 134, in test_SHORT_GWT_collision_triggers_retry
+    code = shortener.shorten(url)
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/../src/shortener_core.py", line 17, in shorten
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_SHORT_GWT_code_format (test_shortener.TestShortenerHappyPath.test_SHORT_GWT_code_format)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/test_shortener.py", line 31, in test_SHORT_GWT_code_format
+    code = self.shortener.shorten("https://example.com/x")
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/../src/shortener_core.py", line 17, in shorten
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_SHORT_GWT_happy_path_roundtrip (test_shortener.TestShortenerHappyPath.test_SHORT_GWT_happy_path_roundtrip)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/test_shortener.py", line 27, in test_SHORT_GWT_happy_path_roundtrip
+    code = self.shortener.shorten(url)
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/../src/shortener_core.py", line 17, in shorten
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_SHORT_GWT_resolve_unknown_code (test_shortener.TestShortenerHappyPath.test_SHORT_GWT_resolve_unknown_code)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/test_shortener.py", line 45, in test_SHORT_GWT_resolve_unknown_code
+    self.shortener.resolve("zzzzzzz")
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/../src/shortener_core.py", line 20, in resolve
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_SHORT_GWT_same_url_shortened_twice (test_shortener.TestShortenerHappyPath.test_SHORT_GWT_same_url_shortened_twice)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/test_shortener.py", line 36, in test_SHORT_GWT_same_url_shortened_twice
+    code_a = self.shortener.shorten(url)
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/../src/shortener_core.py", line 17, in shorten
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_SHORT_INV_every_issued_code_resolves (test_shortener.TestShortenerHappyPath.test_SHORT_INV_every_issued_code_resolves)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/test_shortener.py", line 50, in test_SHORT_INV_every_issued_code_resolves
+    code = self.shortener.shorten(url)
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/../src/shortener_core.py", line 17, in shorten
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_SHORT_ADV_data_scheme_rejected (test_shortener.TestShortenerNeverAndAdversarial.test_SHORT_ADV_data_scheme_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/test_shortener.py", line 102, in test_SHORT_ADV_data_scheme_rejected
+    self.shortener.shorten("data:text/html,<script>alert(1)</script>")
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/../src/shortener_core.py", line 17, in shorten
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_SHORT_ADV_javascript_scheme_rejected (test_shortener.TestShortenerNeverAndAdversarial.test_SHORT_ADV_javascript_scheme_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/test_shortener.py", line 84, in test_SHORT_ADV_javascript_scheme_rejected
+    self.shortener.shorten("javascript:alert(1)")
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/../src/shortener_core.py", line 17, in shorten
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_SHORT_ADV_leading_whitespace_not_silently_reclassified (test_shortener.TestShortenerNeverAndAdversarial.test_SHORT_ADV_leading_whitespace_not_silently_reclassified)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/test_shortener.py", line 90, in test_SHORT_ADV_leading_whitespace_not_silently_reclassified
+    code = self.shortener.shorten("  http://evil.example/x")
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/../src/shortener_core.py", line 17, in shorten
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_SHORT_ADV_malformed_authority_handled_safely (test_shortener.TestShortenerNeverAndAdversarial.test_SHORT_ADV_malformed_authority_handled_safely)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/test_shortener.py", line 106, in test_SHORT_ADV_malformed_authority_handled_safely
+    self.shortener.shorten("http:///evil")
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/../src/shortener_core.py", line 17, in shorten
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_SHORT_ADV_mixed_case_scheme_accepted (test_shortener.TestShortenerNeverAndAdversarial.test_SHORT_ADV_mixed_case_scheme_accepted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/test_shortener.py", line 97, in test_SHORT_ADV_mixed_case_scheme_accepted
+    code = self.shortener.shorten("HTTP://Example.com")
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/../src/shortener_core.py", line 17, in shorten
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_STORE_GWT_get_unknown_code_returns_none (test_store.TestCodeStore.test_STORE_GWT_get_unknown_code_returns_none)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/test_store.py", line 25, in test_STORE_GWT_get_unknown_code_returns_none
+    self.assertIsNone(store.get("nope000"))
+                      ~~~~~~~~~^^^^^^^^^^^
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/../src/code_store.py", line 12, in get
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_STORE_GWT_set_existing_code_returns_false (test_store.TestCodeStore.test_STORE_GWT_set_existing_code_returns_false)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/test_store.py", line 37, in test_STORE_GWT_set_existing_code_returns_false
+    store.set("abc1234", "https://example.com/a")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/../src/code_store.py", line 15, in set
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_STORE_GWT_set_then_get_returns_same_url (test_store.TestCodeStore.test_STORE_GWT_set_then_get_returns_same_url)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/test_store.py", line 20, in test_STORE_GWT_set_then_get_returns_same_url
+    store.set("abc1234", "https://example.com/a")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/../src/code_store.py", line 15, in set
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_STORE_NEVER_silent_overwrite_on_collision (test_store.TestCodeStore.test_STORE_NEVER_silent_overwrite_on_collision)
+SECURITY_CRITICAL
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/test_store.py", line 30, in test_STORE_NEVER_silent_overwrite_on_collision
+    store.set("abc1234", "https://example.com/a")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/cgutekanst/Desktop/git_sync/nullspec/examples/url-shortener/tests/../src/code_store.py", line 15, in set
+    raise NotImplementedError
+NotImplementedError
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.002s
+
+FAILED (errors=19)
